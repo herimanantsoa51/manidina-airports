@@ -1,0 +1,686 @@
+/* Route Details Page Styles */
+.route-details-page {
+  height: 100vh;
+  background: var(--neutral-50);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.route-details-page .loading-container,
+.route-details-page .error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 50vh;
+  gap: var(--spacing-lg);
+}
+
+.route-details-page .error-container h2 {
+  color: var(--status-error);
+}
+
+/* Header */
+.route-header {
+  background: linear-gradient(135deg, var(--aviation-navy) 0%, var(--aviation-navy-dark) 100%);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  color: white;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.btn-back {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: white;
+  padding: var(--spacing-sm) var(--spacing-md);
+  margin-bottom: var(--spacing-md);
+  text-transform: none;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.btn-back:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.route-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-lg);
+  flex-wrap: wrap;
+}
+
+.airport-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--spacing-md) var(--spacing-xl);
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--border-radius-md);
+  min-width: 150px;
+  backdrop-filter: blur(10px);
+}
+
+.airport-badge.source {
+  border-left: 4px solid var(--aviation-sky);
+}
+
+.airport-badge.destination {
+  border-left: 4px solid var(--status-success);
+}
+
+.airport-badge .code {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: white;
+  font-family: var(--font-mono);
+}
+
+.airport-badge .name {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.8);
+  margin-top: var(--spacing-xs);
+  text-align: center;
+}
+
+.route-arrow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.route-arrow .arrow {
+  font-size: 1.5rem;
+  color: var(--aviation-sky);
+}
+
+.route-arrow .distance {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.15);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--border-radius-sm);
+}
+
+/* Content */
+.route-content {
+  padding: var(--spacing-xl);
+  max-width: 1400px;
+  margin: 0 auto;
+  width: 100%;
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Airports Section */
+.airports-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-xl);
+  margin-bottom: var(--spacing-xl);
+}
+
+@media (max-width: 900px) {
+  .airports-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+.airport-card {
+  background: white;
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg);
+}
+
+.airport-card h3 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--neutral-500);
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--neutral-200);
+}
+
+/* Airport Card Header with View Details button */
+.airport-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-md);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--neutral-200);
+}
+
+.airport-card-header h3 {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--neutral-500);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.btn-view-details {
+  background: var(--aviation-navy);
+  color: white;
+  border: none;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--border-radius-md);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.btn-view-details:hover {
+  background: var(--aviation-sky);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-view-details:active {
+  transform: translateY(0);
+}
+
+.airport-info {
+  margin-bottom: var(--spacing-lg);
+}
+
+.airport-info .airport-name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--aviation-navy);
+  margin-bottom: var (--spacing-sm);
+}
+
+.airport-info .airport-codes {
+  display: flex;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-sm);
+}
+
+.airport-info .code {
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: var(--border-radius-sm);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.airport-info .code.iata {
+  background: var(--aviation-navy);
+  color: white;
+}
+
+.airport-info .code.icao {
+  background: var(--neutral-200);
+  color: var(--neutral-700);
+}
+
+.airport-info .airport-location {
+  color: var(--neutral-600);
+  margin-bottom: var(--spacing-sm);
+  font-size: 0.875rem;
+}
+
+.airport-info .airport-coords {
+  display: flex;
+  gap: var(--spacing-lg);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--neutral-500);
+  margin-bottom: var(--spacing-md);
+}
+
+.google-earth-link {
+  display: inline-block;
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--neutral-100);
+  color: var(--aviation-navy);
+  text-decoration: none;
+  border-radius: var(--border-radius-md);
+  font-size: 0.75rem;
+  font-weight: 500;
+  transition: all var(--transition-fast);
+}
+
+.google-earth-link:hover {
+  background: var(--aviation-sky-light);
+}
+
+/* Runways Info */
+.runways-info {
+  margin-top: var(--spacing-md);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--neutral-200);
+}
+
+.runways-info h4 {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--neutral-500);
+  margin-bottom: var(--spacing-sm);
+}
+
+.runways-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-sm);
+}
+
+.runway-item {
+  background: var(--neutral-50);
+  padding: var(--spacing-sm);
+  border-radius: var(--border-radius-sm);
+  border-left: 3px solid var(--aviation-sky);
+}
+
+.runway-item.closed {
+  border-left-color: var(--status-error);
+  opacity: 0.6;
+}
+
+.runway-item .runway-id {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var (--aviation-navy);
+}
+
+.runway-item .runway-specs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.7rem;
+  color: var(--neutral-500);
+}
+
+/* Operators Section */
+.operators-section {
+  background: white;
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+}
+
+.operators-section h3 {
+  font-size: 1rem;
+  color: var(--aviation-navy);
+  margin-bottom: var(--spacing-lg);
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--neutral-200);
+}
+
+.operators-section .empty-state {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--neutral-500);
+}
+
+/* Operators Grid - Nouvelle présentation */
+.operators-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--spacing-md);
+}
+
+.operator-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  background: var(--neutral-50);
+  border-radius: var(--border-radius-md);
+  padding: var(--spacing-md);
+  border: 1px solid var(--neutral-200);
+  text-decoration: none;
+  color: inherit;
+  transition: all var(--transition-fast);
+}
+
+.operator-card.clickable {
+  cursor: pointer;
+}
+
+.operator-card.clickable:hover {
+  border-color: var(--aviation-sky);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.operator-main {
+  display: flex;
+  gap: var(--spacing-md);
+  align-items: flex-start;
+}
+
+.airline-logo {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(135deg, var(--aviation-navy) 0%, var(--aviation-sky) 100%);
+  border-radius: var(--border-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+  color: white;
+  flex-shrink: 0;
+}
+
+.airline-details {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.airline-details .airline-name {
+  font-weight: 600;
+  color: var(--aviation-navy);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.airline-codes-row {
+  display: flex;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+}
+
+.mini-code {
+  font-size: 0.7rem;
+  color: var(--neutral-500);
+  font-family: var(--font-mono);
+}
+
+.callsign {
+  font-size: 0.7rem;
+  color: var(--neutral-500);
+  font-style: italic;
+}
+
+.operator-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.badges-row {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+
+.badges-row .badge {
+  padding: 2px 8px;
+  border-radius: var(--border-radius-sm);
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.badges-row .badge.direct {
+  background: var(--aviation-green-light);
+  color: var(--aviation-green);
+}
+
+.badges-row .badge.stops {
+  background: #fef3cd;
+  color: #856404;
+}
+
+.badges-row .badge.codeshare {
+  background: var(--neutral-200);
+  color: var(--neutral-600);
+}
+
+.country-tag {
+  font-size: 0.7rem;
+  color: var(--neutral-500);
+  background: var(--neutral-100);
+  padding: 2px 8px;
+  border-radius: var(--border-radius-sm);
+}
+
+.aircraft-row {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: baseline;
+  padding-top: var(--spacing-sm);
+  border-top: 1px dashed var(--neutral-200);
+}
+
+.aircraft-label {
+  font-size: 0.7rem;
+  color: var(--neutral-500);
+  flex-shrink: 0;
+}
+
+.aircraft-value {
+  font-size: 0.75rem;
+  color: var(--neutral-700);
+  font-family: var(--font-mono);
+  word-break: break-word;
+}
+
+.view-more {
+  font-size: 0.75rem;
+  color: var(--aviation-sky);
+  font-weight: 500;
+  text-align: right;
+  padding-top: var (--spacing-sm);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .route-header {
+    padding: var(--spacing-md);
+  }
+  
+  .route-title {
+    gap: var(--spacing-sm);
+  }
+  
+  .airport-badge {
+    padding: var(--spacing-sm) var(--spacing-md);
+    min-width: 100px;
+  }
+  
+  .airport-badge .code {
+    font-size: 1.25rem;
+  }
+  
+  .route-content {
+    padding: var(--spacing-md);
+  }
+  
+  .operators-grid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Ajout pour styles/route-details.css */
+
+/* Rendre les badges d'aéroport cliquables */
+.airport-badge.clickable {
+  cursor: pointer;
+  transition: all var(--transition-fast, 0.15s ease);
+  position: relative;
+}
+
+.airport-badge.clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(10, 61, 98, 0.15);
+}
+
+.airport-badge.clickable:hover .code {
+  background: var(--aviation-navy-dark, #062842);
+}
+
+.airport-badge.clickable:active {
+  transform: translateY(0);
+}
+
+/* Ajouter un indicateur visuel au survol */
+.airport-badge.clickable::after {
+  content: '👁️';
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  font-size: 16px;
+  opacity: 0;
+  transition: opacity var(--transition-fast, 0.15s ease);
+}
+
+.airport-badge.clickable:hover::after {
+  opacity: 1;
+}
+
+/* Rendre les items de runway cliquables */
+.runway-item {
+  transition: all var(--transition-fast, 0.15s ease);
+}
+
+.runway-item:hover {
+  background: var(--aviation-sky-light, #d6eaf8);
+  transform: translateX(4px);
+  box-shadow: 0 2px 8px rgba(10, 61, 98, 0.1);
+}
+
+.runway-item:active {
+  transform: translateX(2px);
+}
+
+/* Améliorer les boutons View Details */
+.btn-view-details {
+  background: var(--aviation-sky-light, #d6eaf8);
+  color: var(--aviation-navy, #0a3d62);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast, 0.15s ease);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.btn-view-details:hover {
+  background: var(--aviation-sky, #5dade2);
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(10, 61, 98, 0.2);
+}
+
+.btn-view-details:active {
+  transform: translateY(0);
+}
+
+/* Responsive - Améliorer sur mobile */
+@media (max-width: 768px) {
+  .airport-badge.clickable::after {
+    display: none;
+  }
+  
+  .airport-badge.clickable {
+    padding: 12px;
+  }
+  
+  .airport-badge.clickable:hover {
+    transform: scale(1.02);
+  }
+}
+/* Ajouts aux styles existants de route-details.css */
+
+/* Header actions */
+.route-header .header-actions {
+  display: flex;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-lg);
+  flex-wrap: wrap;
+}
+
+.route-header .btn-view-map {
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background: var(--aviation-sky);
+  color: white;
+  border: none;
+  border-radius: var(--border-radius-md);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+}
+
+.route-header .btn-view-map:hover {
+  background: var(--aviation-green);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* Route type badges */
+.badge.roundtrip {
+  background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+  color: white;
+  font-weight: 600;
+}
+
+.badge.outbound {
+  background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+  color: white;
+  font-weight: 600;
+}
+
+.badge.inbound {
+  background: linear-gradient(135deg, #FF9800 0%, #F57C00 100%);
+  color: white;
+  font-weight: 600;
+}
+
+/* Amélioration des badges existants */
+.badges-row {
+  display: flex;
+  gap: var(--spacing-xs);
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.badges-row .badge {
+  white-space: nowrap;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .route-header .header-actions {
+    width: 100%;
+  }
+  
+  .route-header .btn-back,
+  .route-header .btn-view-map {
+    flex: 1;
+  }
+}

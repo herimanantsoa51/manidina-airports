@@ -1,0 +1,429 @@
+/* Waypoint Details Page Styles */
+
+.waypoint-details-page {
+  min-height: 100vh;
+  background: var(--neutral-50);
+  padding-bottom: var(--spacing-xl);
+}
+
+.waypoint-details-page .loading-container,
+.waypoint-details-page .error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: var(--spacing-lg);
+}
+
+.waypoint-details-page .error-container h2 {
+  color: var(--status-error);
+}
+
+/* Header */
+.waypoint-header {
+  background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  color: white;
+}
+
+.waypoint-header .btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--border-radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  font-size: 13px;
+  margin-bottom: var(--spacing-lg);
+}
+
+.waypoint-header .btn-back:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.waypoint-hero {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-lg) 0;
+}
+
+.waypoint-icon-container {
+  width: 120px;
+  height: 120px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: var(--border-radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #06b6d4;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+}
+
+.waypoint-type-icon {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.waypoint-title-info {
+  flex: 1;
+}
+
+.waypoint-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: var(--spacing-xs);
+}
+
+.waypoint-ident {
+  font-size: 36px;
+  font-weight: 700;
+  margin: 0 0 var(--spacing-md) 0;
+  line-height: 1.1;
+  font-family: var(--font-mono);
+  letter-spacing: 2px;
+}
+
+.waypoint-country-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: var(--border-radius-md);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.waypoint-country-badge svg {
+  width: 16px;
+  height: 16px;
+  stroke: white;
+}
+
+/* Description */
+.waypoint-description {
+  background: white;
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border-bottom: 1px solid var(--neutral-200);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+}
+
+.waypoint-description svg {
+  flex-shrink: 0;
+  color: #0891b2;
+  margin-top: 2px;
+}
+
+.waypoint-description p {
+  margin: 0;
+  color: var(--neutral-600);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Info Grid */
+.waypoint-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--spacing-lg);
+  padding: var(--spacing-xl);
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.waypoint-details-page .info-card {
+  background: white;
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--neutral-200);
+  transition: all var(--transition-fast);
+}
+
+.waypoint-details-page .info-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.waypoint-details-page .info-card-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--neutral-500);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--spacing-md);
+}
+
+.waypoint-details-page .info-card-header svg {
+  width: 18px;
+  height: 18px;
+  stroke: #0891b2;
+}
+
+.waypoint-details-page .info-card-value {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--aviation-navy);
+  margin-bottom: var(--spacing-xs);
+}
+
+.waypoint-details-page .info-card-secondary {
+  font-size: 12px;
+  color: var(--neutral-500);
+}
+
+.waypoint-details-page .info-card.ident-card {
+  border-left: 4px solid #06b6d4;
+}
+
+.waypoint-details-page .info-card.country-card {
+  border-left: 4px solid #0891b2;
+}
+
+/* Coordinates Section */
+.waypoint-details-page .coordinates-section {
+  background: white;
+  margin: 0 var(--spacing-xl) var(--spacing-lg);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-sm);
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.waypoint-details-page .coordinates-section h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--aviation-navy);
+  margin: 0 0 var(--spacing-lg) 0;
+  padding-bottom: var(--spacing-md);
+  border-bottom: 2px solid var(--neutral-100);
+}
+
+.waypoint-details-page .coordinates-section h2 svg {
+  stroke: #0891b2;
+}
+
+.coordinates-content {
+  background: var(--neutral-50);
+  border-radius: var(--border-radius-md);
+  padding: var(--spacing-lg);
+}
+
+.waypoint-details-page .coordinates-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-xl);
+}
+
+.waypoint-details-page .coordinate-item {
+  text-align: center;
+  padding: var(--spacing-lg);
+  background: white;
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--neutral-200);
+}
+
+.waypoint-details-page .coordinate-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--neutral-500);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: var(--spacing-md);
+}
+
+.waypoint-details-page .coordinate-value {
+  display: block;
+  font-family: var(--font-mono);
+  color: var(--aviation-navy);
+}
+
+.waypoint-details-page .coordinate-value.decimal {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: var(--spacing-sm);
+}
+
+.waypoint-details-page .coordinate-value.dms {
+  font-size: 13px;
+  color: var(--neutral-500);
+}
+
+/* Actions Section */
+.waypoint-details-page .actions-section {
+  background: white;
+  margin: 0 var(--spacing-xl) var(--spacing-lg);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-sm);
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.waypoint-details-page .actions-section h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--aviation-navy);
+  margin: 0 0 var(--spacing-lg) 0;
+  padding-bottom: var(--spacing-md);
+  border-bottom: 2px solid var(--neutral-100);
+}
+
+.waypoint-details-page .actions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--spacing-md);
+}
+
+.waypoint-details-page .action-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg);
+  border-radius: var(--border-radius-md);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14px;
+  transition: all var(--transition-fast);
+  border: 2px solid transparent;
+}
+
+.waypoint-details-page .action-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.waypoint-details-page .action-button.map-button {
+  background: #0891b2;
+  color: white;
+}
+
+.waypoint-details-page .action-button.map-button:hover {
+  background: #0e7490;
+}
+
+.waypoint-details-page .action-button.earth-button {
+  background: white;
+  color: #4285f4;
+  border-color: #4285f4;
+}
+
+.waypoint-details-page .action-button.earth-button:hover {
+  background: #4285f4;
+  color: white;
+}
+
+.waypoint-details-page .action-button.maps-button {
+  background: white;
+  color: #34a853;
+  border-color: #34a853;
+}
+
+.waypoint-details-page .action-button.maps-button:hover {
+  background: #34a853;
+  color: white;
+}
+
+/* Additional Info Section */
+.additional-info {
+  background: white;
+  margin: 0 var(--spacing-xl) var(--spacing-lg);
+  border-radius: var(--border-radius-lg);
+  padding: var(--spacing-xl);
+  box-shadow: var(--shadow-sm);
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.additional-info h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--aviation-navy);
+  margin: 0 0 var(--spacing-lg) 0;
+  padding-bottom: var(--spacing-md);
+  border-bottom: 2px solid var(--neutral-100);
+}
+
+.additional-info .info-content {
+  color: var(--neutral-600);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.additional-info .info-content p {
+  margin: 0 0 var(--spacing-md) 0;
+}
+
+.additional-info .info-content ul {
+  margin: 0;
+  padding-left: var(--spacing-xl);
+}
+
+.additional-info .info-content li {
+  margin-bottom: var(--spacing-sm);
+  position: relative;
+}
+
+.additional-info .info-content li::marker {
+  color: #0891b2;
+}
+
+.additional-info .info-content strong {
+  color: var(--aviation-navy);
+  font-family: var(--font-mono);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .waypoint-hero {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .waypoint-info-grid {
+    grid-template-columns: 1fr;
+    padding: var(--spacing-lg);
+  }
+  
+  .waypoint-details-page .coordinates-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .waypoint-details-page .actions-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .waypoint-details-page .coordinates-section,
+  .waypoint-details-page .actions-section,
+  .additional-info {
+    margin-left: var(--spacing-md);
+    margin-right: var(--spacing-md);
+  }
+  
+  .waypoint-ident {
+    font-size: 28px;
+  }
+}

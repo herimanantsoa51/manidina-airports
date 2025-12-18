@@ -1,0 +1,228 @@
+package com.airport.repositories;
+
+import com.airport.config.DatabaseConfig;
+import com.airport.models.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
+
+// ============= RUNWAY REPOSITORY =============
+public class RunwayRepository {
+    private static final Logger log = LoggerFactory.getLogger(RunwayRepository.class);
+
+    /**
+     * Récupère toutes les pistes d'un aéroport
+     */
+    public List<Runway> findByAirport(String ident) {
+        List<Runway> runways = new ArrayList<>();
+        String sql = 
+            "SELECT id, airport_ref, airport_ident, length_ft, width_ft, surface, " +
+            "lighted, closed, le_ident, le_latitude_deg, le_longitude_deg, " +
+            "le_elevation_ft, le_heading_degt, le_displaced_threshold_ft, " +
+            "he_ident, he_latitude_deg, he_longitude_deg, he_elevation_ft, " +
+            "he_heading_degt, he_displaced_threshold_ft " +
+            "FROM runways " +
+            "WHERE airport_ident = ? " +
+            "ORDER BY length_ft DESC NULLS LAST";
+
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, ident);
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                runways.add(mapRunway(rs));
+            }
+
+        } catch (SQLException e) {
+            log.error("Error finding runways for airport: " + ident, e);
+            throw new RuntimeException(e);
+        }
+
+        return runways;
+    }
+
+    /**
+     * Recherche pistes par longueur minimale
+     */
+    public List<Runway> findByMinLength(int minLengthFt, int limit) {
+        List<Runway> runways = new ArrayList<>();
+        String sql = 
+            "SELECT r.id, r.airport_ref, r.airport_ident, r.length_ft, r.width_ft, " +
+            "r.surface, r.lighted, r.closed, r.le_ident, r.le_latitude_deg, " +
+            "r.le_longitude_deg, r.le_elevation_ft, r.le_heading_degt, " +
+            "r.le_displaced_threshold_ft, r.he_ident, r.he_latitude_deg, " +
+            "r.he_longitude_deg, r.he_elevation_ft, r.he_heading_degt, " +
+            "r.he_displaced_threshold_ft, " +
+            "a.name as airport_name, a.municipality " +
+            "FROM runways r " +
+            "JOIN airports a ON a.ident = r.airport_ident " +
+            "WHERE r.length_ft >= ? AND r.closed = false " +
+            "ORDER BY r.length_ft DESC " +
+            "LIMIT ?";
+
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, minLengthFt);
+            stmt.setInt(2, limit);
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                runways.add(mapRunway(rs));
+            }
+
+        } catch (SQLException e) {
+            log.error("Error finding runways by min length", e);
+            throw new RuntimeException(e);
+        }
+
+        return runways;
+    }
+
+    /**
+     * Recherche pistes par type de surface
+     */
+    public List<Runway> findBySurface(String surface, int limit) {
+        List<Runway> runways = new ArrayList<>();
+        String sql = 
+            "SELECT r.id, r.airport_ref, r.airport_ident, r.length_ft, r.width_ft, " +
+            "r.surface, r.lighted, r.closed, r.le_ident, r.le_latitude_deg, " +
+            "r.le_longitude_deg, r.le_elevation_ft, r.le_heading_degt, " +
+            "r.le_displaced_threshold_ft, r.he_ident, r.he_latitude_deg, " +
+            "r.he_longitude_deg, r.he_elevation_ft, r.he_heading_degt, " +
+            "r.he_displaced_threshold_ft " +
+            "FROM runways r " +
+            "WHERE LOWER(r.surface) LIKE LOWER(?) " +
+            "ORDER BY r.length_ft DESC " +
+            "LIMIT ?";
+
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, "%" + surface + "%");
+            stmt.setInt(2, limit);
+            ResultSet rs = stmt.executeQuery();
+
+            while (rs.next()) {
+                runways.add(mapRunway(rs));
+            }
+
+        } catch (SQLException e) {
+            log.error("Error finding runways by surface", e);
+            throw new RuntimeException(e);
+        }
+
+        return runways;
+    }
+
+    /**
+     * Compte les pistes d'un aéroport
+     */
+    public int countByAirport(String ident) {
+        String sql = "SELECT COUNT(*) FROM runways WHERE airport_ident = ?";
+
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setString(1, ident);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+
+        } catch (SQLException e) {
+            log.error("Error counting runways", e);
+            throw new RuntimeException(e);
+        }
+
+        return 0;
+    }
+
+    /**
+     * Statistiques globales des pistes
+     */
+    public java.util.Map<String, Object> getRunwayStats() {
+        String sql = 
+            "SELECT " +
+            "  COUNT(*) as total_runways, " +
+            "  COUNT(CASE WHEN lighted = true THEN 1 END) as lighted_count, " +
+            "  COUNT(CASE WHEN closed = true THEN 1 END) as closed_count, " +
+            "  AVG(length_ft) as avg_length, " +
+            "  MAX(length_ft) as max_length, " +
+            "  MIN(length_ft) as min_length, " +
+            "  COUNT(DISTINCT surface) as surface_types " +
+            "FROM runways WHERE length_ft IS NOT NULL";
+
+        try (Connection conn = DatabaseConfig.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            if (rs.next()) {
+                java.util.Map<String, Object> stats = new java.util.HashMap<>();
+                stats.put("totalRunways", rs.getInt("total_runways"));
+                stats.put("lightedCount", rs.getInt("lighted_count"));
+                stats.put("closedCount", rs.getInt("closed_count"));
+                stats.put("avgLength", rs.getInt("avg_length"));
+                stats.put("maxLength", rs.getInt("max_length"));
+                stats.put("minLength", rs.getInt("min_length"));
+                stats.put("surfaceTypes", rs.getInt("surface_types"));
+                return stats;
+            }
+
+        } catch (SQLException e) {
+            log.error("Error fetching runway stats", e);
+            throw new RuntimeException(e);
+        }
+
+        return new java.util.HashMap<>();
+    }
+    public Runway getById(int id){
+        Runway runway = new Runway();
+        String sql = "SELECT * FROM runways WHERE id = ?";
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+
+            stmt.setInt(1, id);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                runway = mapRunway(rs);
+            }
+
+        } catch (SQLException e) {
+            log.error("Error fetching runway by id", e);
+            throw new RuntimeException(e);
+        }
+        return runway;
+    }
+    private Runway mapRunway(ResultSet rs) throws SQLException {
+        Runway runway = new Runway();
+        runway.setId(rs.getInt("id"));
+        runway.setAirportRef(rs.getInt("airport_ref"));
+        runway.setAirportIdent(rs.getString("airport_ident"));
+        runway.setLengthFt((Integer) rs.getObject("length_ft"));
+        runway.setWidthFt((Integer) rs.getObject("width_ft"));
+        runway.setSurface(rs.getString("surface"));
+        runway.setLighted(rs.getBoolean("lighted"));
+        runway.setClosed(rs.getBoolean("closed"));
+        runway.setLeIdent(rs.getString("le_ident"));
+        runway.setLeLatitudeDeg(rs.getBigDecimal("le_latitude_deg"));
+        runway.setLeLongitudeDeg(rs.getBigDecimal("le_longitude_deg"));
+        runway.setLeElevationFt((Integer) rs.getObject("le_elevation_ft"));
+        runway.setLeHeadingDegt(rs.getBigDecimal("le_heading_degt"));
+        runway.setLeDisplacedThresholdFt((Integer) rs.getObject("le_displaced_threshold_ft"));
+        runway.setHeIdent(rs.getString("he_ident"));
+        runway.setHeLatitudeDeg(rs.getBigDecimal("he_latitude_deg"));
+        runway.setHeLongitudeDeg(rs.getBigDecimal("he_longitude_deg"));
+        runway.setHeElevationFt((Integer) rs.getObject("he_elevation_ft"));
+        runway.setHeHeadingDegt(rs.getBigDecimal("he_heading_degt"));
+        runway.setHeDisplacedThresholdFt((Integer) rs.getObject("he_displaced_threshold_ft"));
+        return runway;
+    }
+}

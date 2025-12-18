@@ -1,0 +1,62 @@
+// ...existing code...
+# Node modules
+node_modules/
+**/node_modules/
+frontend/node_modules/
+
+# Frontend build / cache
+frontend/dist/
+frontend/build/
+.vite/
+.pnpm-store/
+
+# Maven build
+airport-api/target/
+airport-api/.idea
+
+# IDEs / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Env / logs
+.env
+.env.local
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Caches
+.cache/
+.parcel-cache/
+
+# Tiles (structure z/x/y — dossiers 0..8)
+# ignore all tile files and subfolders, keep an optional .gitkeep if you want empty dirs
+tiles/**
+!tiles/.gitkeep
+
+# Specific large tile file types
+*.mbtiles
+**/*.mbtiles
+*.pbf
+**/*.pbf
+*.zip
+**/*.zip
+
+# Temp / local
+tmp/
+tmp.*
+*.tmp
+
+# Binaires volumineux / DB
+*.sqlite
+*.sqlite3
+*.db
+*.bak
+*.gz
+*.tar
+
+# Lockfiles
+# Keep pnpm's lock if used; ignore npm/yarn lock if you prefer pnpm
+package-lock.json

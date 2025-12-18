@@ -1,0 +1,309 @@
+/* ============================================================================
+      COUNTRY DETAILS PAGE - country-details.css
+      ============================================================================ */
+   
+   /* Tabs */
+   .country-tabs {
+    display: flex;
+    background: white;
+    border-bottom: 1px solid var(--neutral-200);
+    padding: 0 var(--spacing-xl);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  
+  .country-tabs .tab {
+    padding: var(--spacing-md) var(--spacing-xl);
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--neutral-500);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .country-tabs .tab:hover {
+    color: var(--aviation-navy);
+    background: var(--neutral-50);
+  }
+  
+  .country-tabs .tab.active {
+    color: var(--aviation-navy);
+    border-bottom-color: var(--aviation-navy);
+  }
+  
+  /* Content */
+  .country-content {
+    max-width: 1200px;
+    margin: var(--spacing-xl) auto;
+    padding: 0 var(--spacing-xl);
+  }
+  
+  /* Overview Section */
+  .overview-section {
+    padding: var(--spacing-lg) 0;
+  }
+  
+  .overview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+    gap: var(--spacing-lg);
+  }
+  
+  .overview-card {
+    background: white;
+    padding: var(--spacing-lg);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--neutral-200);
+  }
+  
+  .overview-card h3 {
+    font-size: 0.85rem;
+    color: var(--neutral-600);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    margin-bottom: var(--spacing-md);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--neutral-200);
+  }
+  
+  .list-items {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+  
+  .list-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--border-radius-sm);
+    transition: all var(--transition-fast);
+    text-decoration: none;
+    color: inherit;
+  }
+  
+  .list-item.clickable {
+    cursor: pointer;
+  }
+  
+  .list-item.clickable:hover {
+    background: var(--aviation-sky-light);
+  }
+  
+  .list-item .item-codes {
+    display: flex;
+    gap: var(--spacing-xs);
+  }
+  
+  .list-item .item-name {
+    flex: 1;
+    font-size: 0.85rem;
+    color: var(--neutral-700);
+    font-weight: 500;
+  }
+  
+  .list-item .item-count {
+    font-size: 0.75rem;
+    color: var(--neutral-500);
+    font-weight: 600;
+  }
+  
+  /* Regions Grid */
+  .regions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: var(--spacing-md);
+  }
+  
+  .region-card {
+    background: white;
+    padding: var(--spacing-lg);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--neutral-200);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+  
+  .region-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--aviation-sky);
+  }
+  
+  .region-code {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--aviation-navy);
+    font-size: 0.9rem;
+  }
+  
+  .region-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--neutral-700);
+  }
+  
+  .region-view-more {
+    font-size: 0.75rem;
+    color: var(--aviation-sky);
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  
+  .region-card:hover .region-view-more {
+    opacity: 1;
+  }
+  
+  /* Airlines Grid */
+  .airlines-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--spacing-md);
+  }
+  
+  .airline-card {
+    background: white;
+    padding: var(--spacing-lg);
+    border-radius: var(--border-radius-lg);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--neutral-200);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+  
+  .airline-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+    border-color: var(--aviation-sky);
+  }
+  
+  .airline-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .airline-codes {
+    display: flex;
+    gap: var(--spacing-xs);
+  }
+  
+  .route-count {
+    font-size: 0.75rem;
+    color: var(--neutral-500);
+    font-weight: 600;
+  }
+  
+  .airline-name {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--neutral-700);
+  }
+  
+  .airline-view-more {
+    font-size: 0.75rem;
+    color: var(--aviation-sky);
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity var(--transition-fast);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  
+  .airline-card:hover .airline-view-more {
+    opacity: 1;
+  }
+  
+  /* Loading & Error */
+  .loading-container,
+  .error-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 50vh;
+    gap: var(--spacing-lg);
+  }
+  
+  .error-container {
+    background: white;
+    padding: var(--spacing-xl);
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--neutral-200);
+    max-width: 500px;
+    margin: var(--spacing-xl) auto;
+    text-align: center;
+  }
+  
+  /* Responsive */
+  @media (max-width: 768px) {
+    .region-hero,
+    .country-hero {
+      flex-direction: column;
+      text-align: center;
+    }
+  
+    .region-icon-large,
+    .country-flag-large {
+      width: 80px;
+      height: 80px;
+      font-size: 2rem;
+    }
+  
+    .region-meta,
+    .country-meta {
+      justify-content: center;
+    }
+  
+    .stats-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  
+    .country-tabs {
+      overflow-x: auto;
+      padding: 0 var(--spacing-sm);
+    }
+  
+    .country-tabs .tab {
+      padding: var(--spacing-sm) var(--spacing-md);
+      font-size: 0.75rem;
+    }
+  
+    .overview-grid {
+      grid-template-columns: 1fr;
+    }
+  
+    .airports-grid,
+    .regions-grid,
+    .airlines-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  @media (max-width: 480px) {
+    .stats-grid {
+      grid-template-columns: 1fr;
+    }
+  }
