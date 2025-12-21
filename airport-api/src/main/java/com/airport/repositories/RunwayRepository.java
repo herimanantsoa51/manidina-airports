@@ -201,6 +201,143 @@ public class RunwayRepository {
         }
         return runway;
     }
+    public List<Runway> searchRunways(
+    String surface, Integer minLength, Integer maxLength,
+    Integer minWidth, Integer maxWidth, Boolean lighted,
+    Boolean closed, String airport, int limit, int offset
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT r.*, a.name as airport_name, a.ident as airport_ident, " +
+            "a.iata_code, a.icao_code, a.municipality, a.iso_country " +
+            "FROM runways r " +
+            "JOIN airports a ON a.id = r.airport_ref " +
+            "WHERE 1=1 "
+        );
+        
+        if (surface != null && !surface.isBlank()) 
+            sql.append("AND UPPER(r.surface) = UPPER(?) ");
+        if (minLength != null) 
+            sql.append("AND r.length_ft >= ? ");
+        if (maxLength != null) 
+            sql.append("AND r.length_ft <= ? ");
+        if (minWidth != null) 
+            sql.append("AND r.width_ft >= ? ");
+        if (maxWidth != null) 
+            sql.append("AND r.width_ft <= ? ");
+        if (lighted != null) 
+            sql.append("AND r.lighted = ? ");
+        if (closed != null) 
+            sql.append("AND r.closed = ? ");
+        if (airport != null && !airport.isBlank()) 
+            sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
+        
+        sql.append("ORDER BY r.length_ft DESC NULLS LAST LIMIT ? OFFSET ?");
+        
+        List<Runway> runways = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            if (surface != null && !surface.isBlank()) 
+                stmt.setString(paramIndex++, surface);
+            if (minLength != null) 
+                stmt.setInt(paramIndex++, minLength);
+            if (maxLength != null) 
+                stmt.setInt(paramIndex++, maxLength);
+            if (minWidth != null) 
+                stmt.setInt(paramIndex++, minWidth);
+            if (maxWidth != null) 
+                stmt.setInt(paramIndex++, maxWidth);
+            if (lighted != null) 
+                stmt.setBoolean(paramIndex++, lighted);
+            if (closed != null) 
+                stmt.setBoolean(paramIndex++, closed);
+            if (airport != null && !airport.isBlank()) {
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+            }
+            stmt.setInt(paramIndex++, limit);
+            stmt.setInt(paramIndex++, offset);
+            
+            ResultSet rs = stmt.executeQuery();
+            
+            while (rs.next()) {
+                Runway runway = mapRunway(rs);
+                runway.setAirportIdent(rs.getString("airport_ident"));
+                runways.add(runway);
+            }
+        }
+        
+        return runways;
+    }
+
+    /**
+     * Compte les pistes avec filtres
+     */
+    public int countRunways(
+        String surface, Integer minLength, Integer maxLength,
+        Integer minWidth, Integer maxWidth, Boolean lighted,
+        Boolean closed, String airport
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT COUNT(*) FROM runways r " +
+            "JOIN airports a ON a.id = r.airport_ref " +
+            "WHERE 1=1 "
+        );
+        
+        if (surface != null && !surface.isBlank()) 
+            sql.append("AND UPPER(r.surface) = UPPER(?) ");
+        if (minLength != null) 
+            sql.append("AND r.length_ft >= ? ");
+        if (maxLength != null) 
+            sql.append("AND r.length_ft <= ? ");
+        if (minWidth != null) 
+            sql.append("AND r.width_ft >= ? ");
+        if (maxWidth != null) 
+            sql.append("AND r.width_ft <= ? ");
+        if (lighted != null) 
+            sql.append("AND r.lighted = ? ");
+        if (closed != null) 
+            sql.append("AND r.closed = ? ");
+        if (airport != null && !airport.isBlank()) 
+            sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            if (surface != null && !surface.isBlank()) 
+                stmt.setString(paramIndex++, surface);
+            if (minLength != null) 
+                stmt.setInt(paramIndex++, minLength);
+            if (maxLength != null) 
+                stmt.setInt(paramIndex++, maxLength);
+            if (minWidth != null) 
+                stmt.setInt(paramIndex++, minWidth);
+            if (maxWidth != null) 
+                stmt.setInt(paramIndex++, maxWidth);
+            if (lighted != null) 
+                stmt.setBoolean(paramIndex++, lighted);
+            if (closed != null) 
+                stmt.setBoolean(paramIndex++, closed);
+            if (airport != null && !airport.isBlank()) {
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+            }
+            
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        }
+        
+        return 0;
+    }
     private Runway mapRunway(ResultSet rs) throws SQLException {
         Runway runway = new Runway();
         runway.setId(rs.getInt("id"));

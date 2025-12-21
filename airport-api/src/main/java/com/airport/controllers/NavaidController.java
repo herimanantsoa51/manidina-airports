@@ -5,71 +5,159 @@ import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 public class NavaidController {
     private static final Logger log = LoggerFactory.getLogger(NavaidController.class);
     private static final NavaidService service = new NavaidService();
+    private static final com.airport.repositories.NavaidRepository navaidRepo = new com.airport.repositories.NavaidRepository();
 
     /**
      * GET /api/navaids?type=VOR&country=FR&minLat=...&maxLat=...&minLon=...&maxLon=...&limit=100
      */
+    // public static void getNavaids(Context ctx) {
+    //     try {
+    //         String type = ctx.queryParam("type");
+    //         String country = ctx.queryParam("country");
+    //         Double minLat = ctx.queryParamAsClass("minLat", Double.class).getOrDefault(null);
+    //         Double maxLat = ctx.queryParamAsClass("maxLat", Double.class).getOrDefault(null);
+    //         Double minLon = ctx.queryParamAsClass("minLon", Double.class).getOrDefault(null);
+    //         Double maxLon = ctx.queryParamAsClass("maxLon", Double.class).getOrDefault(null);
+    //         Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(200);
+    //         Integer offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+            
+
+    //         var navaids = service.getNavaids(type, country, minLat, maxLat, minLon, maxLon, limit, offset);
+    //         ctx.json(navaids);
+    //     } catch (Exception e) {
+    //         log.error("Error fetching navaids", e);
+    //         ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
+    //     }
+    // }
     public static void getNavaids(Context ctx) {
         try {
             String type = ctx.queryParam("type");
             String country = ctx.queryParam("country");
-            Double minLat = ctx.queryParamAsClass("minLat", Double.class).getOrDefault(null);
-            Double maxLat = ctx.queryParamAsClass("maxLat", Double.class).getOrDefault(null);
-            Double minLon = ctx.queryParamAsClass("minLon", Double.class).getOrDefault(null);
-            Double maxLon = ctx.queryParamAsClass("maxLon", Double.class).getOrDefault(null);
-            Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(200);
-            Integer offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+            String usageType = ctx.queryParam("usageType");
+            String power = ctx.queryParam("power");
+            Integer minFrequency = ctx.queryParamAsClass("minFrequency", Integer.class).getOrDefault(null);
+            Integer maxFrequency = ctx.queryParamAsClass("maxFrequency", Integer.class).getOrDefault(null);
+            String airport = ctx.queryParam("airport");
+            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(100);
+            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
 
-            var navaids = service.getNavaids(type, country, minLat, maxLat, minLon, maxLon, limit, offset);
-            ctx.json(navaids);
+            var navaids = navaidRepo.searchNavaids(
+                type, country, usageType, power,
+                minFrequency, maxFrequency, airport,
+                limit, offset
+            );
+            
+            int total = navaidRepo.countNavaidsAdvanced(
+                type, country, usageType, power,
+                minFrequency, maxFrequency, airport
+            );
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("data", navaids);
+            response.put("count", navaids.size());
+            response.put("total", total);
+            response.put("limit", limit);
+            response.put("offset", offset);
+
+            ctx.json(response);
+
         } catch (Exception e) {
-            log.error("Error fetching navaids", e);
-            ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
+            log.error("Error searching navaids", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
         }
     }
 
+    /**
+     * Recherche textuelle rapide
+     */
+    public static void searchNavaids(Context ctx) {
+        try {
+            String query = ctx.queryParam("q");
+            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(20);
+
+            if (query == null || query.isBlank()) {
+                ctx.status(400).json(Map.of("error", "Query parameter 'q' is required"));
+                return;
+            }
+
+            var navaids = navaidRepo.searchNavaids(query, limit);
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("results", navaids);
+            response.put("count", navaids.size());
+
+            ctx.json(response);
+
+        } catch (Exception e) {
+            log.error("Error in navaid quick search", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
     /**
      * GET /api/navaids/map-data?type=VOR&minLat=...&maxLat=...&minLon=...&maxLon=...&limit=500
      */
     public static void getMapData(Context ctx) {
         try {
-            String type = ctx.queryParam("type");
+            // Bounds géographiques
             Double minLat = ctx.queryParamAsClass("minLat", Double.class).getOrDefault(null);
             Double maxLat = ctx.queryParamAsClass("maxLat", Double.class).getOrDefault(null);
             Double minLon = ctx.queryParamAsClass("minLon", Double.class).getOrDefault(null);
             Double maxLon = ctx.queryParamAsClass("maxLon", Double.class).getOrDefault(null);
-            Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(500);
+            
+            // CORRECTION: Récupérer country
+            String country = ctx.queryParam("country");
+            
+            // CORRECTION: Récupérer types multiples
+            List<String> types = ctx.queryParams("type");
+            
+            Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(300);
 
-            var data = service.getMapData(type, minLat, maxLat, minLon, maxLon, limit);
-            ctx.json(data);
+            log.info("Loading navaids - country: {}, types: {}, limit: {}", 
+                     country, types, limit);
+
+            long startTime = System.currentTimeMillis();
+            var navaids = service.getMapData(minLat, maxLat, minLon, maxLon, 
+                                            country, types, limit);
+            long duration = System.currentTimeMillis() - startTime;
+            
+            ctx.json(java.util.Map.of(
+                "navaids", navaids,
+                "count", navaids.size(),
+                "limit", limit,
+                "duration_ms", duration
+            ));
+
         } catch (Exception e) {
-            log.error("Error fetching navaids for map", e);
+            log.error("Error fetching navaid map data", e);
             ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
         }
     }
-
     /**
      * GET /api/navaids/search?q=paris
      */
-    public static void searchNavaids(Context ctx) {
-        try {
-            String query = ctx.queryParam("q");
-            if (query == null || query.trim().isEmpty()) {
-                ctx.status(400).json(java.util.Map.of("error", "Query parameter 'q' required"));
-                return;
-            }
+    // public static void searchNavaids(Context ctx) {
+    //     try {
+    //         String query = ctx.queryParam("q");
+    //         if (query == null || query.trim().isEmpty()) {
+    //             ctx.status(400).json(java.util.Map.of("error", "Query parameter 'q' required"));
+    //             return;
+    //         }
 
-            Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
-            var results = service.searchNavaids(query, limit);
-            ctx.json(results);
-        } catch (Exception e) {
-            log.error("Error searching navaids", e);
-            ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
-        }
-    }
+    //         Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
+    //         var results = service.searchNavaids(query, limit);
+    //         ctx.json(results);
+    //     } catch (Exception e) {
+    //         log.error("Error searching navaids", e);
+    //         ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
+    //     }
+    // }
 
     /**
      * GET /api/navaids/{id}

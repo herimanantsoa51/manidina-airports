@@ -181,4 +181,106 @@ public class FrequencyRepository {
         freq.setFrequencyMhz(rs.getBigDecimal("frequency_mhz"));
         return freq;
     }
+    public List<AirportFrequency> searchFrequencies(
+    String type, Double minFrequency, Double maxFrequency,
+    String airport, int limit, int offset
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT f.*, a.name as airport_name, a.ident as airport_ident, " +
+            "a.iata_code, a.icao_code, a.municipality " +
+            "FROM airport_frequencies f " +
+            "JOIN airports a ON a.ident = f.airport_ident " +
+            "WHERE 1=1 "
+        );
+        
+        if (type != null && !type.isBlank()) 
+            sql.append("AND UPPER(f.type) = UPPER(?) ");
+        if (minFrequency != null) 
+            sql.append("AND f.frequency_mhz >= ? ");
+        if (maxFrequency != null) 
+            sql.append("AND f.frequency_mhz <= ? ");
+        if (airport != null && !airport.isBlank()) 
+            sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
+        
+        sql.append("ORDER BY f.frequency_mhz LIMIT ? OFFSET ?");
+        
+        List<AirportFrequency> frequencies = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            if (type != null && !type.isBlank()) 
+                stmt.setString(paramIndex++, type);
+            if (minFrequency != null) 
+                stmt.setDouble(paramIndex++, minFrequency);
+            if (maxFrequency != null) 
+                stmt.setDouble(paramIndex++, maxFrequency);
+            if (airport != null && !airport.isBlank()) {
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+            }
+            stmt.setInt(paramIndex++, limit);
+            stmt.setInt(paramIndex++, offset);
+            
+            ResultSet rs = stmt.executeQuery();
+            
+            while (rs.next()) {
+                AirportFrequency freq = mapFrequency(rs);
+                // Informations supplémentaires
+                frequencies.add(freq);
+            }
+        }
+        
+        return frequencies;
+    }
+
+/**
+ * Compte les fréquences avec filtres
+ */
+    public int countFrequencies(
+        String type, Double minFrequency, Double maxFrequency, String airport
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT COUNT(*) FROM airport_frequencies f " +
+            "JOIN airports a ON a.ident = f.airport_ident " +
+            "WHERE 1=1 "
+        );
+        
+        if (type != null && !type.isBlank()) 
+            sql.append("AND UPPER(f.type) = UPPER(?) ");
+        if (minFrequency != null) 
+            sql.append("AND f.frequency_mhz >= ? ");
+        if (maxFrequency != null) 
+            sql.append("AND f.frequency_mhz <= ? ");
+        if (airport != null && !airport.isBlank()) 
+            sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            if (type != null && !type.isBlank()) 
+                stmt.setString(paramIndex++, type);
+            if (minFrequency != null) 
+                stmt.setDouble(paramIndex++, minFrequency);
+            if (maxFrequency != null) 
+                stmt.setDouble(paramIndex++, maxFrequency);
+            if (airport != null && !airport.isBlank()) {
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+            }
+            
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        }
+        
+        return 0;
+    }
 }

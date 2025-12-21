@@ -41,8 +41,9 @@ public class WaypointController {
             Double minLon = ctx.queryParamAsClass("minLon", Double.class).getOrDefault(null);
             Double maxLon = ctx.queryParamAsClass("maxLon", Double.class).getOrDefault(null);
             Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(500);
+            String country = ctx.queryParam("country");
 
-            var data = service.getMapData(minLat, maxLat, minLon, maxLon, limit);
+            var data = service.getMapData(country,minLat, maxLat, minLon, maxLon, limit);
             ctx.json(data);
 
         } catch (Exception e) {

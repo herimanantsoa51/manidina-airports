@@ -43,53 +43,7 @@ api.interceptors.response.use(
 /**
  * Récupère les données optimisées pour la carte avec stratégie intelligente
  */
-export const fetchAirportsForMap = async (
-  params: FetchAirportsParams = {}
-): Promise<AirportLight[]> => {
-  const {
-    types,
-    country,
-    scheduled = false,
-    bounds,
-    limit = 10000 // Augmenté à 10000
-  } = params;
 
-  const queryParams = new URLSearchParams();
-  
-  if (types){
-    types.forEach(element=>{
-      queryParams.append('type',element);
-    });
-  }
-  if (country) queryParams.append('country', country);
-  if (scheduled !== null) queryParams.append('scheduled', String(scheduled));
-  
-  // IMPORTANT: Toujours limiter pour éviter la surcharge
-  queryParams.append('limit', String(limit));
-
-  // Ajouter les bounds si disponibles pour filtrage côté serveur
-  if (bounds) {
-    queryParams.append('minLat', String(bounds.south));
-    queryParams.append('maxLat', String(bounds.north));
-    queryParams.append('minLon', String(bounds.west));
-    queryParams.append('maxLon', String(bounds.east));
-  }
-
-  try {
-    const response = await api.get<ApiResponse<AirportLight>>(
-      `/airports/map-data?${queryParams}`
-    );
-    
-    const airports = response.data.airports || response.data.data || [];
-    
-    console.log(`📍 Loaded ${airports.length} airports from API`);
-    
-    return airports;
-  } catch (error) {
-    console.error('Error fetching airports for map:', error);
-    throw error;
-  }
-};
 
 /**
  * NOUVELLE: Récupère les aéroports par tuiles (tile-based loading)
@@ -179,28 +133,7 @@ export const fetchStatistics = async (): Promise<Statistics> => {
 /**
  * Récupère les pays
  */
-export const fetchCountries = async (
-  params: {
-    continent?: string;
-    sort?: string;
-    limit?: number;
-    offset?: number;
-  } = {}
-): Promise<any[]> => {
-  try {
-    const queryParams = new URLSearchParams();
-    if (params.continent) queryParams.append('continent', params.continent);
-    if (params.sort) queryParams.append('sort', params.sort);
-    if (params.limit) queryParams.append('limit', String(params.limit));
-    if (params.offset) queryParams.append('offset', String(params.offset));
 
-    const response = await api.get(`/countries?${queryParams}`);
-    return response.data.data || [];
-  } catch (error) {
-    console.error('Error fetching countries:', error);
-    throw error;
-  }
-};
 
 /**
  * Récupère les routes d'un aéroport
@@ -392,51 +325,7 @@ export const fetchWaypoints = async (
 /**
  * Récupère les navaids dans une zone géographique (optimisé pour la carte)
  */
-export const fetchNavaids = async (
-  params: {
-    minLat?: number;
-    maxLat?: number;
-    minLon?: number;
-    maxLon?: number;
-    country?: string;
-    type?: string;
-    limit?: number;
-  } = {}
-): Promise<Navaid[]> => {
-  try {
-    const queryParams = new URLSearchParams();
-    if (params.minLat !== undefined) queryParams.append('minLat', String(params.minLat));
-    if (params.maxLat !== undefined) queryParams.append('maxLat', String(params.maxLat));
-    if (params.minLon !== undefined) queryParams.append('minLon', String(params.minLon));
-    if (params.maxLon !== undefined) queryParams.append('maxLon', String(params.maxLon));
-    if (params.country) queryParams.append('country', params.country);
-    if (params.type) queryParams.append('type', params.type);
-    if (params.limit) queryParams.append('limit', String(params.limit));
 
-    // Utiliser l'endpoint map-data optimisé
-    const response = await api.get(`/navaids/map-data?${queryParams}`);
-    
-    // Le nouvel endpoint retourne { navaids: [...], count, limit }
-    if (response.data && Array.isArray(response.data.navaids)) {
-      // Mapper les données légères vers le format Navaid
-      return response.data.navaids.map((nav: any) => ({
-        id: nav.id,
-        ident: nav.ident,
-        name: nav.name,
-        type: nav.type,
-        frequencyKhz: nav.frequencyKhz,
-        latitudeDeg: nav.lat,
-        longitudeDeg: nav.lon,
-        isoCountry: nav.country,
-        power: nav.power
-      }));
-    }
-    return [];
-  } catch (error) {
-    console.error('Error fetching navaids:', error);
-    return [];
-  }
-};
 
 /**
  * Récupère les détails d'un navaid
@@ -600,5 +489,323 @@ export const fetchRegionDetails = async (code: string): Promise<RegionDetailsRes
 export const fetchCountryDetails = async (isoCode: string): Promise<CountryDetailsResponse> => {
   const response = await api.get<CountryDetailsResponse>(`/countries/${isoCode}`);
   return response.data;
+};
+
+
+
+
+
+
+
+// Extrait des modifications à apporter à lib/api.ts
+
+/**
+ * Récupère les données optimisées pour la carte avec stratégie intelligente
+ * MISE À JOUR: Support des nouveaux filtres (continent, regions)
+ */
+export const fetchAirportsForMap = async (
+  params: FetchAirportsParams = {}
+): Promise<AirportLight[]> => {
+  const {
+    types,
+    country,
+    continent,
+    regions,
+    scheduled = false,
+    bounds,
+    limit = 10000
+  } = params;
+
+  const queryParams = new URLSearchParams();
+  
+  if (types) {
+    types.forEach(type => {
+      queryParams.append('type', type);
+    });
+  }
+  
+  if (country) queryParams.append('country', country);
+  if (continent) queryParams.append('continent', continent);
+  
+  if (regions && regions.length > 0) {
+    regions.forEach(region => {
+      queryParams.append('region', region);
+    });
+  }
+  
+  if (scheduled !== null) queryParams.append('scheduled', String(scheduled));
+  queryParams.append('limit', String(limit));
+
+  if (bounds) {
+    queryParams.append('minLat', String(bounds.south));
+    queryParams.append('maxLat', String(bounds.north));
+    queryParams.append('minLon', String(bounds.west));
+    queryParams.append('maxLon', String(bounds.east));
+  }
+
+  try {
+    const response = await api.get<ApiResponse<AirportLight>>(
+      `/airports/map-data?${queryParams}`
+    );
+    
+    const airports = response.data.airports || response.data.data || [];
+    
+    console.log(`📍 Loaded ${airports.length} airports from API`);
+    
+    return airports;
+  } catch (error) {
+    console.error('Error fetching airports for map:', error);
+    throw error;
+  }
+};
+
+/**
+ * Récupère les navaids avec support du filtrage par type
+ * MISE À JOUR: Support du filtrage par types multiples
+ */
+// Dans lib/api.ts - Correction de fetchNavaids
+
+/**
+ * Récupère les navaids avec support du filtrage par type
+ * CORRIGÉ: Support des types multiples et du country
+ */
+export const fetchNavaids = async (
+  params: {
+    minLat?: number;
+    maxLat?: number;
+    minLon?: number;
+    maxLon?: number;
+    country?: string;
+    types?: string[]; // CHANGÉ: accepte un tableau
+    limit?: number;
+  } = {}
+): Promise<Navaid[]> => {
+  try {
+    const queryParams = new URLSearchParams();
+    
+    if (params.minLat !== undefined) queryParams.append('minLat', String(params.minLat));
+    if (params.maxLat !== undefined) queryParams.append('maxLat', String(params.maxLat));
+    if (params.minLon !== undefined) queryParams.append('minLon', String(params.minLon));
+    if (params.maxLon !== undefined) queryParams.append('maxLon', String(params.maxLon));
+    
+    // CORRECTION: Ajouter le country
+    if (params.country) {
+      queryParams.append('country', params.country);
+    }
+    
+    // CORRECTION: Gérer les types multiples
+    if (params.types && params.types.length > 0) {
+      // Envoyer chaque type individuellement
+      params.types.forEach(type => {
+        queryParams.append('type', type);
+      });
+    }
+    
+    if (params.limit) queryParams.append('limit', String(params.limit));
+
+    console.log('🛰️ Fetching navaids:', queryParams.toString());
+
+    const response = await api.get(`/navaids/map-data?${queryParams}`);
+    
+    if (response.data && Array.isArray(response.data.navaids)) {
+      return response.data.navaids.map((nav: any) => ({
+        id: nav.id,
+        ident: nav.ident,
+        name: nav.name,
+        type: nav.type,
+        frequencyKhz: nav.frequencyKhz,
+        latitudeDeg: nav.lat,
+        longitudeDeg: nav.lon,
+        isoCountry: nav.country,
+        power: nav.power
+      }));
+    }
+    return [];
+  } catch (error) {
+    console.error('Error fetching navaids:', error);
+    return [];
+  }
+};
+/**
+ * Récupère les pays avec support du filtrage par continent
+ */
+export const fetchCountries = async (
+  params: {
+    continent?: string;
+    sort?: string;
+    limit?: number;
+    offset?: number;
+  } = {}
+): Promise<any[]> => {
+  try {
+    const queryParams = new URLSearchParams();
+    if (params.continent) queryParams.append('continent', params.continent);
+    if (params.sort) queryParams.append('sort', params.sort);
+    if (params.limit) queryParams.append('limit', String(params.limit));
+    if (params.offset) queryParams.append('offset', String(params.offset));
+
+    const response = await api.get(`/countries?${queryParams}`);
+    return response.data || [];
+  } catch (error) {
+    console.error('Error fetching countries:', error);
+    throw error;
+  }
+};
+
+/**
+ * NOUVEAU: Récupère les régions d'un pays
+ */
+export const fetchRegions = async (
+  countryCode?: string,
+  continentCode?: string,
+  limit: number = 1000
+): Promise<any[]> => {
+  try {
+    const queryParams = new URLSearchParams();
+    if (countryCode) queryParams.append('country', countryCode);
+    if (continentCode) queryParams.append('continent', continentCode);
+    queryParams.append('limit', String(limit));
+
+    const response = await api.get(`/regions?${queryParams}`);
+    console.log(`Fetched regions for country:${countryCode}, continent:${continentCode}`, response.data);
+    return response.data.data || [];
+  } catch (error) {
+    console.error(`Error fetching regions for country:${countryCode}, continent:${continentCode}:`, error);
+    return [];
+  }
+};
+
+// Ajouter ces méthodes à lib/api.ts
+
+/**
+ * Recherche globale multi-entités
+ */
+export const globalSearch = async (
+  query: string,
+  limit: number = 10
+): Promise<any> => {
+  try {
+    const response = await api.get(
+      `/search/global?q=${encodeURIComponent(query)}&limit=${limit}`
+    );
+    return response.data;
+  } catch (error) {
+    console.error('Error in global search:', error);
+    throw error;
+  }
+};
+
+/**
+ * Recherche avancée avec filtres
+ */
+export const advancedSearch = async (
+  entity: 'airports' | 'routes' | 'aircraft' | 'navaids' | 'waypoints',
+  filters: Record<string, any>
+): Promise<any> => {
+  try {
+    const queryParams = new URLSearchParams({ entity });
+    
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== null && value !== undefined && value !== '') {
+        queryParams.append(key, String(value));
+      }
+    });
+
+    const response = await api.get(`/search/advanced?${queryParams}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error in advanced search:', error);
+    throw error;
+  }
+};
+
+/**
+ * Requêtes analytiques spécialisées
+ */
+export const analyticsQuery = async (
+  queryType: 'aircraft_by_country' | 'routes_by_aircraft' | 'busiest_airports' | 'airline_coverage',
+  params: Record<string, any>
+): Promise<any> => {
+  try {
+    const queryParams = new URLSearchParams({ type: queryType });
+    
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== null && value !== undefined) {
+        queryParams.append(key, String(value));
+      }
+    });
+
+    const response = await api.get(`/search/analytics?${queryParams}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error in analytics query:', error);
+    throw error;
+  }
+};
+
+/**
+ * Avions passant par un pays
+ */
+export const fetchAircraftByCountry = async (
+  countryCode: string,
+  limit: number = 100
+): Promise<any[]> => {
+  try {
+    const result = await analyticsQuery('aircraft_by_country', { 
+      country: countryCode, 
+      limit 
+    });
+    return result.aircraft || [];
+  } catch (error) {
+    console.error(`Error fetching aircraft for country ${countryCode}:`, error);
+    return [];
+  }
+};
+
+/**
+ * Routes utilisant un type d'avion
+ */
+export const fetchRoutesByAircraft = async (
+  aircraftId: number,
+  limit: number = 100
+): Promise<any> => {
+  try {
+    return await analyticsQuery('routes_by_aircraft', { 
+      aircraftId, 
+      limit 
+    });
+  } catch (error) {
+    console.error(`Error fetching routes for aircraft ${aircraftId}:`, error);
+    throw error;
+  }
+};
+
+/**
+ * Aéroports les plus connectés
+ */
+export const fetchBusiestAirports = async (
+  limit: number = 50
+): Promise<any[]> => {
+  try {
+    const result = await analyticsQuery('busiest_airports', { limit });
+    return result.airports || [];
+  } catch (error) {
+    console.error('Error fetching busiest airports:', error);
+    return [];
+  }
+};
+
+/**
+ * Couverture d'une compagnie
+ */
+export const fetchAirlineCoverage = async (
+  airlineId: number
+): Promise<any> => {
+  try {
+    return await analyticsQuery('airline_coverage', { airlineId });
+  } catch (error) {
+    console.error(`Error fetching airline coverage for ${airlineId}:`, error);
+    throw error;
+  }
 };
 export default api;

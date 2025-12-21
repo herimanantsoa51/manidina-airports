@@ -1,14 +1,54 @@
 package com.airport.controllers;
 
+import com.airport.repositories.FrequencyRepository;
 import com.airport.services.FrequencyService;
 import io.javalin.http.Context;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class FrequencyController {
     private static final Logger log = LoggerFactory.getLogger(FrequencyController.class);
     private static final FrequencyService service = new FrequencyService();
+     private static final FrequencyRepository frequencyRepo = new FrequencyRepository();
 
+    /**
+     * Recherche avancée de fréquences
+     */
+    public static void searchFrequencies(Context ctx) {
+        try {
+            String type = ctx.queryParam("type");
+            Double minFrequency = ctx.queryParamAsClass("minFrequency", Double.class).getOrDefault(null);
+            Double maxFrequency = ctx.queryParamAsClass("maxFrequency", Double.class).getOrDefault(null);
+            String airport = ctx.queryParam("airport");
+            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
+            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+
+            var frequencies = frequencyRepo.searchFrequencies(
+                type, minFrequency, maxFrequency, airport, limit, offset
+            );
+            
+            int total = frequencyRepo.countFrequencies(
+                type, minFrequency, maxFrequency, airport
+            );
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("data", frequencies);
+            response.put("count", frequencies.size());
+            response.put("total", total);
+            response.put("limit", limit);
+            response.put("offset", offset);
+
+            ctx.json(response);
+
+        } catch (Exception e) {
+            log.error("Error searching frequencies", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
     /**
      * GET /api/frequencies/airport/{ident}
      * Fréquences d'un aéroport spécifique

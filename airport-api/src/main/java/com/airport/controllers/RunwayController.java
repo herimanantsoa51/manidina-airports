@@ -2,12 +2,17 @@ package com.airport.controllers;
 
 import com.airport.services.RunwayService;
 import io.javalin.http.Context;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class RunwayController {
     private static final Logger log = LoggerFactory.getLogger(RunwayController.class);
     private static final RunwayService service = new RunwayService();
+    private static final com.airport.repositories.RunwayRepository runwayRepo = new com.airport.repositories.RunwayRepository();
 
     /**
      * GET /api/runways/airport/{ident}
@@ -124,6 +129,43 @@ public class RunwayController {
         } catch (Exception e) {
             log.error("Error fetching runway by ID", e);
             ctx.status(404).json(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+     public static void searchRunways(Context ctx) {
+        try {
+            String surface = ctx.queryParam("surface");
+            Integer minLength = ctx.queryParamAsClass("minLength", Integer.class).getOrDefault(null);
+            Integer maxLength = ctx.queryParamAsClass("maxLength", Integer.class).getOrDefault(null);
+            Integer minWidth = ctx.queryParamAsClass("minWidth", Integer.class).getOrDefault(null);
+            Integer maxWidth = ctx.queryParamAsClass("maxWidth", Integer.class).getOrDefault(null);
+            Boolean lighted = ctx.queryParamAsClass("lighted", Boolean.class).getOrDefault(null);
+            Boolean closed = ctx.queryParamAsClass("closed", Boolean.class).getOrDefault(null);
+            String airport = ctx.queryParam("airport");
+            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
+            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+
+            var runways = runwayRepo.searchRunways(
+                surface, minLength, maxLength, minWidth, maxWidth,
+                lighted, closed, airport, limit, offset
+            );
+            
+            int total = runwayRepo.countRunways(
+                surface, minLength, maxLength, minWidth, maxWidth,
+                lighted, closed, airport
+            );
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("data", runways);
+            response.put("count", runways.size());
+            response.put("total", total);
+            response.put("limit", limit);
+            response.put("offset", offset);
+
+            ctx.json(response);
+
+        } catch (Exception e) {
+            log.error("Error searching runways", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
         }
     }
 }

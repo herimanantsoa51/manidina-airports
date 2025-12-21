@@ -1,0 +1,535 @@
+/* AdvancedSearch.css - Professional Version */
+
+.advanced-search {
+    width: 100%;
+    min-height: 100vh;
+    background-color: var(--neutral-50);
+    padding: var(--spacing-xl);
+  }
+  
+  .search-container {
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  
+  /* Header */
+  .search-header {
+    margin-bottom: var(--spacing-xl);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+  }
+  
+  .header-icon {
+    width: 48px;
+    height: 48px;
+    color: var(--aviation-navy);
+  }
+  
+  .search-header h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--aviation-navy);
+    margin: 0 0 var(--spacing-xs) 0;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  .search-header p {
+    color: var(--neutral-500);
+    font-size: 14px;
+    margin: 0;
+  }
+  
+  /* Entity Selector */
+  .entity-selector {
+    margin-bottom: var(--spacing-xl);
+  }
+  
+  .entity-selector > label {
+    display: block;
+    margin-bottom: var(--spacing-md);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--neutral-600);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .entity-tabs {
+    display: flex;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+  }
+  
+  .entity-tab {
+    padding: var(--spacing-md) var(--spacing-lg);
+    background: #ffffff;
+    border: 2px solid var(--neutral-200);
+    border-radius: var(--border-radius-md);
+    color: var(--neutral-600);
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  
+  .entity-tab:hover {
+    border-color: var(--aviation-sky);
+    color: var(--aviation-navy);
+  }
+  
+  .entity-tab.active {
+    background: var(--aviation-navy);
+    border-color: var(--aviation-navy);
+    color: #ffffff;
+  }
+  
+  /* Search Layout */
+  .entity-search {
+    background: #ffffff;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+  
+  .search-layout {
+    display: flex;
+    min-height: 600px;
+  }
+  
+  /* Filter Sidebar */
+  .filter-sidebar {
+    width: 320px;
+    background: var(--neutral-50);
+    border-right: 1px solid var(--neutral-200);
+    display: flex;
+    flex-direction: column;
+    transition: all var(--transition-normal);
+  }
+  
+  .filter-sidebar.visible {
+    transform: translateX(0);
+  }
+  
+  .filter-header {
+    padding: var(--spacing-lg) var(--spacing-xl);
+    background: #ffffff;
+    border-bottom: 1px solid var(--neutral-200);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .filter-title {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--aviation-navy);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .filter-sections {
+    padding: var(--spacing-lg) var(--spacing-xl);
+    overflow-y: auto;
+    flex: 1;
+  }
+  
+  .filter-section {
+    margin-bottom: var(--spacing-lg);
+  }
+  
+  .filter-section > label {
+    display: block;
+    margin-bottom: var(--spacing-sm);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--neutral-600);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .filter-section input[type="text"],
+  .filter-section input[type="number"],
+  .filter-section select {
+    width: 100%;
+  }
+  
+  .filter-hint {
+    margin-top: var(--spacing-xs);
+    font-size: 11px;
+    color: var(--neutral-400);
+    font-style: italic;
+  }
+  
+  .range-inputs {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+  }
+  
+  .range-inputs input {
+    flex: 1;
+  }
+  
+  .range-inputs span {
+    font-size: 12px;
+    color: var(--neutral-500);
+    font-weight: 600;
+  }
+  
+  .checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+  }
+  
+  .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 13px;
+    color: var(--neutral-700);
+    cursor: pointer;
+    margin: 0;
+    padding: var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+    transition: background var(--transition-fast);
+  }
+  
+  .checkbox-label:hover {
+    background: var(--neutral-100);
+  }
+  
+  .checkbox-label input[type="checkbox"],
+  .checkbox-label input[type="radio"] {
+    width: auto;
+    margin: 0;
+  }
+  
+  .quick-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+  
+  .btn-full {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  .btn-sm {
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: 11px;
+  }
+  
+  /* Results Panel */
+  .results-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .results-header {
+    padding: var(--spacing-lg) var(--spacing-xl);
+    background: #ffffff;
+    border-bottom: 1px solid var(--neutral-200);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  
+  .results-info {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+  }
+  
+  .results-count {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--aviation-navy);
+    font-family: var(--font-mono);
+  }
+  
+  .results-label {
+    font-size: 13px;
+    color: var(--neutral-500);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  .results-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--spacing-md);
+  }
+  
+  /* Result Card */
+  .result-card {
+    background: #ffffff;
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--border-radius-md);
+    padding: var(--spacing-lg);
+    margin-bottom: var(--spacing-md);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-lg);
+  }
+  
+  .result-card:hover {
+    border-color: var(--aviation-navy);
+    box-shadow: var(--shadow-md);
+    transform: translateX(4px);
+  }
+  
+  .result-main {
+    flex: 1;
+    min-width: 0;
+  }
+  
+  .result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-sm);
+  }
+  
+  .result-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--aviation-navy);
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .result-subtitle {
+    font-size: 13px;
+    color: var(--neutral-500);
+    font-family: var(--font-mono);
+    margin-bottom: var(--spacing-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .result-badges {
+    display: flex;
+    gap: var(--spacing-xs);
+    flex-wrap: wrap;
+  }
+  
+  .result-meta {
+    display: flex;
+    gap: var(--spacing-lg);
+    flex-wrap: wrap;
+  }
+  
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font-size: 12px;
+    color: var(--neutral-600);
+  }
+  
+  .meta-item svg {
+    color: var(--aviation-sky);
+  }
+  
+  .meta-label {
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  
+  .meta-value {
+    color: var(--aviation-navy);
+    font-weight: 600;
+  }
+  
+  .result-arrow {
+    color: var(--neutral-300);
+    transition: all var(--transition-fast);
+    flex-shrink: 0;
+  }
+  
+  .result-card:hover .result-arrow {
+    color: var(--aviation-navy);
+    transform: translateX(4px);
+  }
+  
+  /* Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: var(--border-radius-sm);
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  
+  .badge-primary {
+    background: var(--aviation-navy);
+    color: #ffffff;
+  }
+  
+  .badge-success {
+    background: var(--status-success);
+    color: #ffffff;
+  }
+  
+  .badge-info {
+    background: var(--aviation-sky);
+    color: #ffffff;
+  }
+  
+  .badge-error {
+    background: var(--status-error);
+    color: #ffffff;
+  }
+  
+  .badge-secondary {
+    background: var(--neutral-200);
+    color: var(--neutral-700);
+  }
+  
+  /* Empty State */
+  .empty-state {
+    padding: calc(var(--spacing-xl) * 3);
+    text-align: center;
+    color: var(--neutral-400);
+  }
+  
+  .empty-state svg {
+    color: var(--neutral-300);
+    margin-bottom: var(--spacing-lg);
+  }
+  
+  .empty-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--neutral-500);
+    margin: 0 0 var(--spacing-sm) 0;
+  }
+  
+  .empty-hint {
+    font-size: 14px;
+    color: var(--neutral-400);
+    margin: 0;
+  }
+  
+  /* Loading State */
+  .loading-state {
+    padding: calc(var(--spacing-xl) * 3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-lg);
+    color: var(--neutral-500);
+  }
+  
+  .loading-state p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  
+  /* Pagination */
+  .pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-lg);
+    padding: var(--spacing-lg);
+    border-top: 1px solid var(--neutral-200);
+    background: #ffffff;
+  }
+  
+  .pagination-info {
+    font-size: 13px;
+    color: var(--neutral-600);
+    font-weight: 600;
+    font-family: var(--font-mono);
+  }
+  
+  /* Responsive */
+  @media (max-width: 1024px) {
+    .filter-sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100vh;
+      z-index: 1000;
+      transform: translateX(-100%);
+      box-shadow: var(--shadow-lg);
+    }
+  
+    .filter-sidebar.visible {
+      transform: translateX(0);
+    }
+  
+    .search-layout {
+      flex-direction: column;
+    }
+  
+    .results-panel {
+      width: 100%;
+    }
+  }
+  
+  @media (max-width: 768px) {
+    .advanced-search {
+      padding: var(--spacing-md);
+    }
+  
+    .search-header h1 {
+      font-size: 20px;
+    }
+  
+    .header-icon {
+      width: 32px;
+      height: 32px;
+    }
+  
+    .entity-tabs {
+      overflow-x: auto;
+      flex-wrap: nowrap;
+    }
+  
+    .result-card {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+  
+    .result-arrow {
+      align-self: flex-end;
+    }
+  
+    .filter-sidebar {
+      width: 100%;
+    }
+  }

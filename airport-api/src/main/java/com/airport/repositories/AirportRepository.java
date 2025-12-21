@@ -235,6 +235,8 @@ public class AirportRepository {
             List<String> types, String country, Boolean scheduled,
             Double minLat, Double maxLat,
             Double minLon, Double maxLon,
+            String continent,  // NOUVEAU
+            List<String> regions,  // NOUVEAU
             int limit
     ) {
         List<Map<String, Object>> airports = new ArrayList<>();
@@ -302,6 +304,19 @@ public class AirportRepository {
             sql.append(" AND longitude_deg BETWEEN ? AND ?");
         }
 
+        if (continent != null && !continent.isBlank()) {
+            sql.append(" AND continent = CAST(? AS continent_enum)");
+        }
+        
+        // Filtre regions
+        if (regions != null && !regions.isEmpty()) {
+            sql.append(" AND iso_region IN (");
+            sql.append("?, ".repeat(regions.size()));
+            sql.setLength(sql.length() - 2);
+            sql.append(")");
+        }
+        
+
         // Tri automatique
         sql.append(" ORDER BY CASE type ");
         sql.append("   WHEN 'large_airport' THEN 1 ");
@@ -340,6 +355,17 @@ public class AirportRepository {
                 stmt.setDouble(paramIndex++, minLon);
                 stmt.setDouble(paramIndex++, maxLon);
             }
+
+            if (continent != null && !continent.isBlank()) {
+               stmt.setString(paramIndex++, continent);
+            }
+
+            if (regions != null && !regions.isEmpty()) {
+                for(String r:regions){
+                    stmt.setString(paramIndex++,r);
+                }
+            }
+
 
             stmt.setInt(paramIndex++, limit);
 
@@ -392,7 +418,7 @@ public class AirportRepository {
             // Limite adaptative selon le zoom
             int limit = zoom < 4 ? 200 : zoom < 6 ? 500 : zoom < 8 ? 1000 : 2000;
 
-            return findForMap(types, country, scheduled, minLat, maxLat, minLon, maxLon, limit);
+            return findForMap(types, country, scheduled, minLat, maxLat, minLon, maxLon,null,null, limit);
             }
 
             /**

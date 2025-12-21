@@ -1,0 +1,23 @@
+{
+  "name": "aviation",
+  "version": "1.0.0",
+  "description": "## 1. 🗺️ **CARTOGRAPHIE & GÉOLOCALISATION**",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/herimanantsoa51/manidina-airports.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/herimanantsoa51/manidina-airports/issues"
+  },
+  "homepage": "https://github.com/herimanantsoa51/manidina-airports#readme",
+  "dependencies": {
+    "lucide-react": "^0.562.0"
+  }
+}

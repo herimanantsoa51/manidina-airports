@@ -37,19 +37,19 @@ public class NavaidService {
     /**
      * Données optimisées pour la carte
      */
-    public Map<String, Object> getMapData(String type, Double minLat, Double maxLat,
-                                           Double minLon, Double maxLon, int limit) {
-        log.info("Fetching navaids for map - type:{}, bounds:[{},{},{},{}], limit:{}", 
-                 type, minLat, maxLat, minLon, maxLon, limit);
-
-        var navaids = repository.findForMap(type, minLat, maxLat, minLon, maxLon, limit);
-
-        Map<String, Object> response = new HashMap<>();
-        response.put("navaids", navaids);
-        response.put("count", navaids.size());
-        response.put("limit", limit);
-
-        return response;
+    public List<Map<String, Object>> getMapData(
+            Double minLat, Double maxLat,
+            Double minLon, Double maxLon,
+            String country,
+            List<String> types,
+            int limit
+    ) {
+        log.info("📍 NavaidService.getMapData - country: {}, types: {}", country, types);
+        
+        return repository.findForMap(
+            minLat, maxLat, minLon, maxLon,
+            country, types, limit
+        );
     }
 
     /**

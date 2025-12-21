@@ -36,12 +36,12 @@ public class WaypointService {
     /**
      * Données optimisées pour la carte
      */
-    public Map<String, Object> getMapData(Double minLat, Double maxLat,
+    public Map<String, Object> getMapData(String country,Double minLat, Double maxLat,
                                            Double minLon, Double maxLon, int limit) {
         log.info("Fetching waypoints for map - bounds:[{},{},{},{}], limit:{}", 
                  minLat, maxLat, minLon, maxLon, limit);
 
-        var waypoints = repository.findForMap(minLat, maxLat, minLon, maxLon, limit);
+        var waypoints = repository.findForMap(country,minLat, maxLat, minLon, maxLon, limit);
 
         Map<String, Object> response = new HashMap<>();
         response.put("waypoints", waypoints);

@@ -1,7 +1,14 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { fetchAirportsForMap } from '../lib/api';
-import type { AirportLight, MapBounds, MapFilters } from '../types/airport';
+import type { AirportLight, MapBounds } from '../types/airport';
 import { getErrorMessage } from '../lib/api';
+
+export interface MapFilters {
+  types: string[] | null;
+  country: string | null;
+  continent: string | null;
+  regions: string[] | null;
+}
 
 interface UseAirportsOptions {
   initialFilters?: MapFilters;
@@ -13,7 +20,7 @@ interface UseAirportsReturn {
   loading: boolean;
   error: string | null;
   filters: MapFilters;
-  setFilters: (filters: Partial<MapFilters>) => void;
+  setFilters: (filters: Partial<MapFilters> | ((prev: MapFilters) => MapFilters)) => void;
   loadAirports: (bounds?: MapBounds) => Promise<void>;
   loadAirportsDebounced: (bounds?: MapBounds, delay?: number) => void;
   clearAirports: () => void;
@@ -21,8 +28,10 @@ interface UseAirportsReturn {
 }
 
 const DEFAULT_FILTERS: MapFilters = {
-  types:null ,
+  types: null,
   country: null,
+  continent: null,
+  regions: null
 };
 
 export const useAirports = (
@@ -38,7 +47,6 @@ export const useAirports = (
   const [error, setError] = useState<string | null>(null);
   const [filters, setFiltersState] = useState<MapFilters>(initialFilters);
   
-  // Pour éviter les appels multiples simultanés
   const abortControllerRef = useRef<AbortController | null>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
   const lastBoundsRef = useRef<MapBounds | null>(null);
@@ -53,12 +61,12 @@ export const useAirports = (
         Math.abs(bounds.west - lastBoundsRef.current.west) < 0.001;
       
       if (isSameBounds && !loading) {
-        console.log(' Skipping load: same bounds');
+        console.log('⏭️ Skipping load: same bounds');
         return;
       }
     }
 
-    // Annuler la requête précédente si elle existe
+    // Annuler la requête précédente
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
@@ -67,49 +75,48 @@ export const useAirports = (
     setLoading(true);
     setError(null);
 
-    // Sauvegarder les bounds actuelles
     if (bounds) {
       lastBoundsRef.current = bounds;
     }
 
     try {
-      // Calculer une limite adaptative basée sur la taille de la vue
+      // Calculer une limite adaptative
       let limit = 10000;
       if (bounds) {
         const latDiff = bounds.north - bounds.south;
         const lonDiff = bounds.east - bounds.west;
         const viewSize = latDiff * lonDiff;
         
-        // Plus la vue est large, moins on charge de données
-        if (viewSize > 10000) limit = 1000;      // Vue monde
-        else if (viewSize > 1000) limit = 2500;  // Vue continent
-        else if (viewSize > 100) limit = 5000;   // Vue pays
-        else if (viewSize > 10) limit = 7500;    // Vue région
-        else limit = 10000;                       // Vue locale
+        if (viewSize > 10000) limit = 1000;
+        else if (viewSize > 1000) limit = 2500;
+        else if (viewSize > 100) limit = 5000;
+        else if (viewSize > 10) limit = 7500;
+        else limit = 10000;
         
-        console.log(`View size: ${viewSize.toFixed(2)}, Limit: ${limit}`);
+        console.log(`📐 View size: ${viewSize.toFixed(2)}, Limit: ${limit}`);
       }
 
       const data = await fetchAirportsForMap({
         types: filters.types || undefined,
         country: filters.country || undefined,
+        continent: filters.continent || undefined,
+        regions: filters.regions || undefined,
         bounds,
         limit
       });
 
-      // Vérifier si la requête a été annulée
       if (abortControllerRef.current?.signal.aborted) {
-        console.log(' Request aborted');
+        console.log('⏹️ Request aborted');
         return;
       }
 
-      console.log(` Loaded ${data.length} airports`);
+      console.log(`✅ Loaded ${data.length} airports`);
       setAirports(data);
     } catch (err: unknown) {
       if ((err as any).name !== 'AbortError') {
         const errorMessage = getErrorMessage(err);
         setError(errorMessage);
-        console.error(' Error loading airports:', err);
+        console.error('❌ Error loading airports:', err);
       }
     } finally {
       setLoading(false);
@@ -130,9 +137,14 @@ export const useAirports = (
     }, delay);
   }, [loadAirports]);
 
-  const setFilters = useCallback((newFilters: Partial<MapFilters>): void => {
-    setFiltersState(prev => ({ ...prev, ...newFilters }));
-    // Reset des bounds pour forcer un rechargement
+  const setFilters = useCallback((
+    newFilters: Partial<MapFilters> | ((prev: MapFilters) => MapFilters)
+  ): void => {
+    if (typeof newFilters === 'function') {
+      setFiltersState(newFilters);
+    } else {
+      setFiltersState(prev => ({ ...prev, ...newFilters }));
+    }
     lastBoundsRef.current = null;
   }, []);
 
@@ -141,14 +153,12 @@ export const useAirports = (
     lastBoundsRef.current = null;
   }, []);
 
-  // Charger automatiquement au montage si autoLoad est true
   useEffect(() => {
     if (autoLoad) {
       loadAirports();
     }
   }, [autoLoad, loadAirports]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (abortControllerRef.current) {

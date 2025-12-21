@@ -167,7 +167,7 @@ export const AirportDetailPage: React.FC = () => {
             <div className="stat-value">{statistics.incomingRoutes}</div>
             <div className="stat-label">Arrivals</div>
           </div>
-          <div className="stat-card stat-highlight">
+          <div className="stat-card">
             <div className="stat-value">{statistics.totalRoutes}</div>
             <div className="stat-label">Total Routes</div>
           </div>
@@ -241,7 +241,6 @@ export const AirportDetailPage: React.FC = () => {
                   )}
                 </div>
               </div>
-              {(airport.homeLink || airport.wikipediaLink) && (
                 <div className="section-footer">
                   {airport.homeLink && (
                     <a href={airport.homeLink} target="_blank" rel="noopener noreferrer" className="link-btn">
@@ -262,7 +261,6 @@ export const AirportDetailPage: React.FC = () => {
                     Google Earth
                   </a>
                 </div>
-              )}
             </section>
 
             {/* Runways */}

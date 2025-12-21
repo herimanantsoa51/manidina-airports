@@ -9,7 +9,24 @@ export interface AirportLight {
   lon: number;
   country: string;
 }
+// Extrait des modifications à apporter à types/airport.ts
 
+export interface MapFilters {
+  types: string[] | null;
+  country: string | null;
+  continent: string | null;
+  regions: string[] | null;
+}
+
+export interface FetchAirportsParams {
+  types?: string[];
+  country?: string;
+  continent?: string;
+  regions?: string[];
+  scheduled?: boolean;
+  bounds?: MapBounds;
+  limit?: number;
+}
 export interface AirportFull {
   id: number;
   ident: string;

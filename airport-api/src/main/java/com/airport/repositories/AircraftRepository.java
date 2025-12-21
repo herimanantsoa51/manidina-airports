@@ -90,7 +90,7 @@ public class AircraftRepository {
         return response;
     }
 
-    private List<AircraftRoute> findRoutesByAircraftId(Integer aircraftId) {
+    public List<AircraftRoute> findRoutesByAircraftId(Integer aircraftId) {
         String sql = 
             "SELECT DISTINCT " +
             "  r.id as route_id, " +

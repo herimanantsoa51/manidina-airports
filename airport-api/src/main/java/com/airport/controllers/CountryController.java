@@ -2,13 +2,14 @@ package com.airport.controllers;
 import java.util.Map;
 import java.util.logging.Logger;
 import java.util.logging.Level;
-
+import com.airport.repositories.RegionRepository;
 import com.airport.services.CountryService;
 import io.javalin.http.Context;
 public class CountryController {
 
     private static final CountryService service = new CountryService();
     private static final Logger log = Logger.getLogger(CountryController.class.getName());
+    
 
     /**
      * GET /api/countries
@@ -51,5 +52,13 @@ public class CountryController {
             }
         }
     }
+
+    // CountryController.java
+        public static void getRegionsByCountry(Context ctx) {
+            RegionRepository regionRepository = new RegionRepository();
+            String countryCode = ctx.pathParam("code");
+            var regions = regionRepository.findByCountry(countryCode);
+            ctx.json(Map.of("regions", regions));
+        }
 }
 

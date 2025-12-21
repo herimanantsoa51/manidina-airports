@@ -53,12 +53,13 @@ public class AirportController {
             Double maxLat = ctx.queryParamAsClass("maxLat", Double.class).getOrDefault(null);
             Double minLon = ctx.queryParamAsClass("minLon", Double.class).getOrDefault(null);
             Double maxLon = ctx.queryParamAsClass("maxLon", Double.class).getOrDefault(null);
-            
             Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(10000);
+            String continent = ctx.queryParamAsClass("continent", String.class).getOrDefault(null);
+            List<String> regions = ctx.queryParams("region");
 
             long startTime = System.currentTimeMillis();
             var mapData = service.getMapData(types, country, scheduled,
-                                            minLat, maxLat, minLon, maxLon, limit);
+                                            minLat, maxLat, minLon, maxLon,continent,regions, limit);
             long duration = System.currentTimeMillis() - startTime;
             
             // Ajouter des métadonnées de performance

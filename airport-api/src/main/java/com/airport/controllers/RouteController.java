@@ -1,11 +1,13 @@
 package com.airport.controllers;
 
+import com.airport.repositories.RouteRepository;
 import com.airport.services.RouteService;
 import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 
@@ -13,6 +15,51 @@ public class RouteController {
     private static final Logger log = LoggerFactory.getLogger(RouteController.class);
     private static final RouteService service = new RouteService();
 
+     private static final RouteRepository routeRepo = new RouteRepository();
+
+    /**
+     * Liste et recherche de routes avec filtres
+     */
+    public static void getRoutesSearch(Context ctx) {
+        try {
+            String sourceCountry = ctx.queryParam("sourceCountry");
+            String destCountry = ctx.queryParam("destCountry");
+            String airlineCountry = ctx.queryParam("airlineCountry");
+            String source = ctx.queryParam("source");
+            String destination = ctx.queryParam("destination");
+            Boolean directOnly = ctx.queryParamAsClass("directOnly", Boolean.class).getOrDefault(false);
+            Integer minStops = ctx.queryParamAsClass("minStops", Integer.class).getOrDefault(null);
+            Integer maxStops = ctx.queryParamAsClass("maxStops", Integer.class).getOrDefault(null);
+            Integer aircraftId = ctx.queryParamAsClass("aircraftId", Integer.class).getOrDefault(null);
+            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
+            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+
+            var routes = routeRepo.searchAdvanced(
+                sourceCountry, destCountry, airlineCountry, 
+                source, destination, aircraftId, directOnly,
+                minStops, maxStops, limit, offset
+            );
+            
+            int total = routeRepo.countAdvanced(
+                sourceCountry, destCountry, airlineCountry,
+                source, destination, aircraftId, directOnly,
+                minStops, maxStops
+            );
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("data", routes);
+            response.put("count", routes.size());
+            response.put("total", total);
+            response.put("limit", limit);
+            response.put("offset", offset);
+
+            ctx.json(response);
+
+        } catch (Exception e) {
+            log.error("Error searching routes", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
     private static Map<String, String> errorResponse(Exception e) {
         Map<String, String> error = new HashMap<>();
         error.put("error", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
@@ -150,4 +197,5 @@ public class RouteController {
             ctx.status(500).json(errorResponse(e));
         }
     }
+    
 }

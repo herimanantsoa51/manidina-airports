@@ -61,13 +61,13 @@ public class AirportService {
      */
     public Map<String, Object> getMapData(List<String> types, String country, Boolean scheduled,
                                           Double minLat, Double maxLat, 
-                                          Double minLon, Double maxLon, int limit) {
+                                          Double minLon, Double maxLon,String continent,List<String> regions, int limit) {
         log.info("📍 Fetching map data country:{}, scheduled:{}, limit:{}",
                  country, scheduled, limit);
 
         // Appel optimisé au repository
         var airports = repository.findForMap(types, country, scheduled,
-                                             minLat, maxLat, minLon, maxLon, limit);
+                                             minLat, maxLat, minLon, maxLon,continent,regions,limit);
 
         // Optionnel: compter le total pour les métadonnées
         int totalInBounds = 0;

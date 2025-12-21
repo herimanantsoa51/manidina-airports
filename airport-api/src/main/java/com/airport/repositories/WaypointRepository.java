@@ -64,14 +64,16 @@ public class WaypointRepository {
     /**
      * Données optimisées pour la carte (léger)
      */
-    public List<Map<String, Object>> findForMap(Double minLat, Double maxLat, 
+    public List<Map<String, Object>> findForMap(String country,Double minLat, Double maxLat, 
                                                   Double minLon, Double maxLon, int limit) {
         List<Map<String, Object>> waypoints = new ArrayList<>();
         StringBuilder sql = new StringBuilder(
             "SELECT id, ident, latitude, longitude, country_code " +
             "FROM waypoints WHERE 1=1"
         );
-
+        if (country != null && !country.isBlank()) {
+            sql.append(" AND country_code = ?");
+        }
         if (minLat != null) sql.append(" AND latitude >= ?");
         if (maxLat != null) sql.append(" AND latitude <= ?");
         if (minLon != null) sql.append(" AND longitude >= ?");
@@ -83,6 +85,9 @@ public class WaypointRepository {
              PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
 
             int paramIndex = 1;
+            if (country != null && !country.isBlank()) {
+                stmt.setString(paramIndex++, country);
+            }
             if (minLat != null) stmt.setDouble(paramIndex++, minLat);
             if (maxLat != null) stmt.setDouble(paramIndex++, maxLat);
             if (minLon != null) stmt.setDouble(paramIndex++, minLon);

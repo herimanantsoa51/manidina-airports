@@ -1,0 +1,204 @@
+/* src/styles/NavigationLayout.css */
+
+.nav-layout {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+  }
+  
+  /* Sidebar Styles */
+  .nav-sidebar {
+    width: 280px;
+    background-color: var(--aviation-navy);
+    transition: width var(--transition-normal);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-lg);
+    position: relative;
+    z-index: 100;
+  }
+  
+  .nav-sidebar.closed {
+    width: 0;
+  }
+  
+  .sidebar-header {
+    padding: var(--spacing-xl);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    min-height: 72px;
+  }
+  
+  .sidebar-logo {
+    width: 40px;
+    height: 40px;
+    background-color: var(--aviation-sky);
+    border-radius: var(--border-radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  
+  .sidebar-brand {
+    flex: 1;
+  }
+  
+  .brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: 0.5px;
+  }
+  
+  .brand-subtitle {
+    font-size: 10px;
+    color: var(--aviation-sky-light);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+  
+  /* Sidebar Navigation */
+  .sidebar-nav {
+    flex: 1;
+    padding: var(--spacing-lg);
+    overflow-y: auto;
+  }
+  
+  .nav-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md) var(--spacing-lg);
+    margin-bottom: var(--spacing-sm);
+    border-radius: var(--border-radius-md);
+    background-color: transparent;
+    border-left: 3px solid transparent;
+    border-top: none;
+    border-right: none;
+    border-bottom: none;
+    color: var(--aviation-sky-light);
+    text-decoration: none;
+    transition: all var(--transition-fast);
+    cursor: pointer;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 400;
+    text-align: left;
+  }
+  
+  .nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    border-left-color: rgba(93, 173, 226, 0.3);
+  }
+  
+  .nav-item.active {
+    background-color: rgba(93, 173, 226, 0.15);
+    border-left-color: var(--aviation-sky);
+    color: #ffffff;
+  }
+  
+  .nav-item.active:hover {
+    background-color: rgba(93, 173, 226, 0.15);
+    border-left-color: var(--aviation-sky);
+  }
+  
+  .nav-item-content {
+    flex: 1;
+  }
+  
+  .nav-item-label {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 2px;
+  }
+  
+  .nav-item-description {
+    font-size: 11px;
+    opacity: 0.7;
+  }
+  
+  .sidebar-footer {
+    padding: var(--spacing-lg);
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 10px;
+    color: var(--aviation-sky-light);
+    opacity: 0.6;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  /* Main Content Area */
+  .nav-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  
+  /* Header Styles */
+  .nav-header {
+    height: 72px;
+    background-color: #ffffff;
+    border-bottom: 1px solid var(--neutral-200);
+    display: flex;
+    align-items: center;
+    padding: 0 var(--spacing-xl);
+    gap: var(--spacing-lg);
+    box-shadow: var(--shadow-sm);
+    z-index: 50;
+  }
+  
+  .toggle-button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    background-color: var(--neutral-50);
+    border: 1px solid var(--neutral-200);
+    border-radius: var(--border-radius-md);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--aviation-navy);
+    text-transform: none;
+    letter-spacing: 0;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+  
+  .toggle-button:hover {
+    background-color: var(--neutral-100);
+  }
+  
+  .header-title {
+    flex: 1;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--aviation-navy);
+    letter-spacing: 0.3px;
+  }
+  
+  .status-badge {
+    padding: var(--spacing-sm) var(--spacing-lg);
+    background-color: var(--aviation-green-light);
+    color: var(--aviation-green);
+    border-radius: var(--border-radius-md);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  
+  /* Page Content */
+  .nav-content {
+    flex: 1;
+    overflow: auto;
+    background-color: var(--neutral-50);
+  }
