@@ -10,18 +10,18 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-
 public class RouteController {
     private static final Logger log = LoggerFactory.getLogger(RouteController.class);
     private static final RouteService service = new RouteService();
-
-     private static final RouteRepository routeRepo = new RouteRepository();
+    private static final RouteRepository routeRepo = new RouteRepository();
 
     /**
-     * Liste et recherche de routes avec filtres
+     * Liste et recherche de routes avec filtres avancés
+     * GET /api/routes
      */
     public static void getRoutesSearch(Context ctx) {
         try {
+            // Récupération des paramètres
             String sourceCountry = ctx.queryParam("sourceCountry");
             String destCountry = ctx.queryParam("destCountry");
             String airlineCountry = ctx.queryParam("airlineCountry");
@@ -31,19 +31,23 @@ public class RouteController {
             Integer minStops = ctx.queryParamAsClass("minStops", Integer.class).getOrDefault(null);
             Integer maxStops = ctx.queryParamAsClass("maxStops", Integer.class).getOrDefault(null);
             Integer aircraftId = ctx.queryParamAsClass("aircraftId", Integer.class).getOrDefault(null);
+            String routeType = ctx.queryParam("routeType"); // NOUVEAU: roundtrip ou outbound_only
             int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
             int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
 
+            log.info("Route search - source: {}, dest: {}, routeType: {}", source, destination, routeType);
+
+            // Appel au repository avec le nouveau paramètre
             var routes = routeRepo.searchAdvanced(
                 sourceCountry, destCountry, airlineCountry, 
                 source, destination, aircraftId, directOnly,
-                minStops, maxStops, limit, offset
+                minStops, maxStops, routeType, limit, offset
             );
             
             int total = routeRepo.countAdvanced(
                 sourceCountry, destCountry, airlineCountry,
                 source, destination, aircraftId, directOnly,
-                minStops, maxStops
+                minStops, maxStops, routeType
             );
 
             Map<String, Object> response = new LinkedHashMap<>();
@@ -60,6 +64,7 @@ public class RouteController {
             ctx.status(500).json(Map.of("error", e.getMessage()));
         }
     }
+
     private static Map<String, String> errorResponse(Exception e) {
         Map<String, String> error = new HashMap<>();
         error.put("error", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
@@ -110,7 +115,6 @@ public class RouteController {
 
     /**
      * GET /api/routes/between?from=CDG&to=JFK
-     * Retourne toutes les routes possibles (direct + avec escales)
      */
     public static void getRoutesBetween(Context ctx) {
         try {
@@ -133,40 +137,38 @@ public class RouteController {
         }
     }
 
-    /**
-     * GET /api/routes/shortest-path?from=CDG&to=SYD
-     * Calcul du plus court chemin (algorithme Dijkstra)
-     */
-    public static void getShortestPath(Context ctx) {
-        try {
-            String from = ctx.queryParam("from");
-            String to = ctx.queryParam("to");
+    // /**
+    //  * GET /api/routes/shortest-path?from=CDG&to=SYD
+    //  */
+    // public static void getShortestPath(Context ctx) {
+    //     try {
+    //         String from = ctx.queryParam("from");
+    //         String to = ctx.queryParam("to");
             
-            if (from == null || to == null) {
-                ctx.status(400).json(Map.of(
-                    "error", "Both 'from' and 'to' parameters required"
-                ));
-                return;
-            }
+    //         if (from == null || to == null) {
+    //             ctx.status(400).json(Map.of(
+    //                 "error", "Both 'from' and 'to' parameters required"
+    //             ));
+    //             return;
+    //         }
 
-            var path = service.findShortestPath(from, to);
-            if (path == null) {
-                ctx.status(404).json(Map.of(
-                    "error", "No path found between these airports"
-                ));
-                return;
-            }
+    //         var path = service.findShortestPath(from, to);
+    //         if (path == null) {
+    //             ctx.status(404).json(Map.of(
+    //                 "error", "No path found between these airports"
+    //             ));
+    //             return;
+    //         }
             
-            ctx.json(path);
-        } catch (Exception e) {
-            log.error("Error calculating shortest path", e);
-            ctx.status(500).json(errorResponse(e));
-        }
-    }
+    //         ctx.json(path);
+    //     } catch (Exception e) {
+    //         log.error("Error calculating shortest path", e);
+    //         ctx.status(500).json(errorResponse(e));
+    //     }
+    // }
 
     /**
      * GET /api/routes/destinations/{ident}
-     * Destinations groupées depuis un aéroport avec nombre de vols et compagnies
      */
     public static void getGroupedDestinations(Context ctx) {
         try {
@@ -183,7 +185,6 @@ public class RouteController {
 
     /**
      * GET /api/routes/details/{source}/{destination}
-     * Détails des routes entre deux aéroports (compagnies, avions)
      */
     public static void getRouteDetails(Context ctx) {
         try {
@@ -197,5 +198,42 @@ public class RouteController {
             ctx.status(500).json(errorResponse(e));
         }
     }
-    
+
+    // src/main/java/com/airport/controllers/RouteController.java
+// AJOUTER cette méthode dans votre RouteController existant
+
+/**
+ * GET /api/routes/shortest-path?from=CDG&to=JFK
+ * Trouve le plus court chemin entre deux aéroports en utilisant Dijkstra
+ */
+    public static void getShortestPath(Context ctx) {
+        try {
+            String from = ctx.queryParam("from");
+            String to = ctx.queryParam("to");
+            
+            if (from == null || from.isBlank() || to == null || to.isBlank()) {
+                ctx.status(400).json(Map.of(
+                    "error", "Parameters 'from' and 'to' are required"
+                ));
+                return;
+            }
+            
+            log.info("Finding shortest path from {} to {}", from, to);
+            
+            var result = service.findShortestPath(from, to);
+            
+            if (result == null) {
+                ctx.status(404).json(Map.of(
+                    "error", "No path found between these airports"
+                ));
+                return;
+            }
+            
+            ctx.json(result);
+            
+        } catch (Exception e) {
+            log.error("Error finding shortest path", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
 }

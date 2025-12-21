@@ -7,7 +7,9 @@ import org.slf4j.LoggerFactory;
 
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 public class FrequencyRepository {
     private static final Logger log = LoggerFactory.getLogger(FrequencyRepository.class);
 
@@ -274,6 +276,175 @@ public class FrequencyRepository {
                 stmt.setString(paramIndex++, airport);
                 stmt.setString(paramIndex++, airport);
             }
+            
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        }
+        
+        return 0;
+    }
+
+
+
+    public List<Map<String, Object>> getFrequencyTypes() throws SQLException {
+        String sql = "SELECT type, COUNT(*) as count " +
+                     "FROM airport_frequencies " +
+                     "WHERE type IS NOT NULL AND TRIM(type) != '' " +
+                     "GROUP BY type " +
+                     "ORDER BY count DESC";
+        
+        List<Map<String, Object>> types = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            
+            while (rs.next()) {
+                Map<String, Object> type = new HashMap<>();
+                type.put("value", rs.getString("type"));
+                type.put("label", rs.getString("type"));
+                type.put("count", rs.getInt("count"));
+                types.add(type);
+            }
+        }
+        
+        return types;
+    }
+    
+    public List<Map<String, Object>> getFrequencyStats() throws SQLException {
+        String sql = "SELECT type, COUNT(*) as count, " +
+                     "MIN(frequency_mhz) as min_freq, MAX(frequency_mhz) as max_freq " +
+                     "FROM airport_frequencies " +
+                     "WHERE type IS NOT NULL AND TRIM(type) != '' " +
+                     "GROUP BY type " +
+                     "ORDER BY count DESC";
+        
+        List<Map<String, Object>> stats = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            
+            while (rs.next()) {
+                Map<String, Object> stat = new HashMap<>();
+                stat.put("type", rs.getString("type"));
+                stat.put("count", rs.getInt("count"));
+                stat.put("minFreq", rs.getDouble("min_freq"));
+                stat.put("maxFreq", rs.getDouble("max_freq"));
+                stats.add(stat);
+            }
+        }
+        
+        return stats;
+    }
+    
+    public List<AirportFrequency> searchFrequencies(
+        String type, Double minFrequency, Double maxFrequency,
+        String airport, String description, int limit, int offset
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT af.*, a.name as airport_name, a.ident as airport_ident, " +
+            "a.iata_code, a.icao_code, a.municipality, a.elevation_ft as airport_elevation " +
+            "FROM airport_frequencies af " +
+            "JOIN airports a ON a.id = af.airport_ref " +
+            "WHERE 1=1 "
+        );
+        
+        if (type != null && !type.isBlank()) 
+            sql.append("AND af.type = ? ");
+        if (minFrequency != null) 
+            sql.append("AND af.frequency_mhz >= ? ");
+        if (maxFrequency != null) 
+            sql.append("AND af.frequency_mhz <= ? ");
+        if (airport != null && !airport.isBlank()) 
+            sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
+        if (description != null && !description.isBlank()) 
+            sql.append("AND LOWER(af.description) LIKE LOWER(?) ");
+        
+        sql.append("ORDER BY af.frequency_mhz ASC LIMIT ? OFFSET ?");
+        
+        List<AirportFrequency> frequencies = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            
+            if (type != null && !type.isBlank()) 
+                stmt.setString(paramIndex++, type);
+            if (minFrequency != null) 
+                stmt.setDouble(paramIndex++, minFrequency);
+            if (maxFrequency != null) 
+                stmt.setDouble(paramIndex++, maxFrequency);
+            if (airport != null && !airport.isBlank()) {
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+            }
+            if (description != null && !description.isBlank()) 
+                stmt.setString(paramIndex++, "%" + description + "%");
+            
+            stmt.setInt(paramIndex++, limit);
+            stmt.setInt(paramIndex++, offset);
+            
+            ResultSet rs = stmt.executeQuery();
+            
+            while (rs.next()) {
+                AirportFrequency frequency = mapFrequency(rs);
+                // Ajouter les informations supplémentaires de l'aéroport
+                frequency.setAirportIdent(rs.getString("airport_ident"));
+                // Vous pouvez étendre le modèle AirportFrequency pour inclure ces champs si besoin
+                frequencies.add(frequency);
+            }
+        }
+        
+        return frequencies;
+    }
+    
+    public int countFrequencies(
+        String type, Double minFrequency, Double maxFrequency,
+        String airport, String description
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT COUNT(*) " +
+            "FROM airport_frequencies af " +
+            "JOIN airports a ON a.id = af.airport_ref " +
+            "WHERE 1=1 "
+        );
+        
+        if (type != null && !type.isBlank()) 
+            sql.append("AND af.type = ? ");
+        if (minFrequency != null) 
+            sql.append("AND af.frequency_mhz >= ? ");
+        if (maxFrequency != null) 
+            sql.append("AND af.frequency_mhz <= ? ");
+        if (airport != null && !airport.isBlank()) 
+            sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
+        if (description != null && !description.isBlank()) 
+            sql.append("AND LOWER(af.description) LIKE LOWER(?) ");
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            
+            if (type != null && !type.isBlank()) 
+                stmt.setString(paramIndex++, type);
+            if (minFrequency != null) 
+                stmt.setDouble(paramIndex++, minFrequency);
+            if (maxFrequency != null) 
+                stmt.setDouble(paramIndex++, maxFrequency);
+            if (airport != null && !airport.isBlank()) {
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+                stmt.setString(paramIndex++, airport);
+            }
+            if (description != null && !description.isBlank()) 
+                stmt.setString(paramIndex++, "%" + description + "%");
             
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {

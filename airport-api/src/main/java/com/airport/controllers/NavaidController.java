@@ -1,10 +1,12 @@
 package com.airport.controllers;
 
+import com.airport.repositories.NavaidRepository;
 import com.airport.services.NavaidService;
 import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,6 +38,69 @@ public class NavaidController {
     //         ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
     //     }
     // }
+    
+    public static void searchNavaids(Context ctx) {
+        try {
+            log.info("Searching navaids with filters");
+            
+            String type = ctx.queryParam("type");
+            String country = ctx.queryParam("country");
+            String usageType = ctx.queryParam("usageType");
+            String power = ctx.queryParam("power");
+            Integer minFrequency = ctx.queryParamAsClass("minFrequency", Integer.class).getOrDefault(null);
+            Integer maxFrequency = ctx.queryParamAsClass("maxFrequency", Integer.class).getOrDefault(null);
+            String airport = ctx.queryParam("airport");
+            String search = ctx.queryParam("search");
+            
+            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
+            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+
+            var navaids = navaidRepo.searchNavaidsAdvanced(
+                type, country, usageType, power, minFrequency, maxFrequency,
+                airport, search, limit, offset
+            );
+            
+            int total = navaidRepo.countNavaidsAdvanced(
+                type, country, usageType, power, minFrequency, maxFrequency,
+                airport, search
+            );
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("data", navaids);
+            response.put("count", navaids.size());
+            response.put("total", total);
+            response.put("limit", limit);
+            response.put("offset", offset);
+
+            ctx.json(response);
+
+        } catch (Exception e) {
+            log.error("Error searching navaids", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
+    
+    public static void getNavaidTypes(Context ctx) {
+        try {
+            log.info("Fetching navaid types");
+            var types = navaidRepo.getNavaidTypes();
+            ctx.json(types);
+        } catch (Exception e) {
+            log.error("Error fetching navaid types", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
+    
+    public static void getNavaidStats(Context ctx) {
+        try {
+            log.info("Fetching navaid statistics");
+            var stats = navaidRepo.getNavaidStats();
+            ctx.json(stats);
+        } catch (Exception e) {
+            log.error("Error fetching navaid statistics", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
     public static void getNavaids(Context ctx) {
         try {
             String type = ctx.queryParam("type");
@@ -74,32 +139,8 @@ public class NavaidController {
         }
     }
 
-    /**
-     * Recherche textuelle rapide
-     */
-    public static void searchNavaids(Context ctx) {
-        try {
-            String query = ctx.queryParam("q");
-            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(20);
 
-            if (query == null || query.isBlank()) {
-                ctx.status(400).json(Map.of("error", "Query parameter 'q' is required"));
-                return;
-            }
-
-            var navaids = navaidRepo.searchNavaids(query, limit);
-
-            Map<String, Object> response = new LinkedHashMap<>();
-            response.put("results", navaids);
-            response.put("count", navaids.size());
-
-            ctx.json(response);
-
-        } catch (Exception e) {
-            log.error("Error in navaid quick search", e);
-            ctx.status(500).json(Map.of("error", e.getMessage()));
-        }
-    }
+    
     /**
      * GET /api/navaids/map-data?type=VOR&minLat=...&maxLat=...&minLon=...&maxLon=...&limit=500
      */
@@ -174,8 +215,10 @@ public class NavaidController {
             
             ctx.json(navaid);
         } catch (Exception e) {
+            HashMap response = new HashMap<>();
+            response.put("error", e.getMessage());
             log.error("Error fetching navaid", e);
-            ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
+            ctx.status(500).json(response);
         }
     }
 

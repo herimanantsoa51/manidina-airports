@@ -23,6 +23,73 @@ public class Runway {
     private BigDecimal heHeadingDegt;
     private Integer leDisplacedThresholdFt;
     private Integer heDisplacedThresholdFt;
+     
+    private String airportName;
+    private String iataCode;
+    private String icaoCode;
+    private int parallelCount;
+    private int crossingCount;
+    private boolean isParallel;
+    private boolean isCrossing;
+    
+    // Getters et setters
+    public String getAirportName() {
+        return airportName;
+    }
+    
+    public void setAirportName(String airportName) {
+        this.airportName = airportName;
+    }
+    
+    
+    
+    public String getIataCode() {
+        return iataCode;
+    }
+    
+    public void setIataCode(String iataCode) {
+        this.iataCode = iataCode;
+    }
+    
+    public String getIcaoCode() {
+        return icaoCode;
+    }
+    
+    public void setIcaoCode(String icaoCode) {
+        this.icaoCode = icaoCode;
+    }
+    
+    public int getParallelCount() {
+        return parallelCount;
+    }
+    
+    public void setParallelCount(int parallelCount) {
+        this.parallelCount = parallelCount;
+    }
+    
+    public int getCrossingCount() {
+        return crossingCount;
+    }
+    
+    public void setCrossingCount(int crossingCount) {
+        this.crossingCount = crossingCount;
+    }
+    
+    public boolean getIsParallel() {
+        return isParallel;
+    }
+    
+    public void setIsParallel(boolean isParallel) {
+        this.isParallel = isParallel;
+    }
+    
+    public boolean getIsCrossing() {
+        return isCrossing;
+    }
+    
+    public void setIsCrossing(boolean isCrossing) {
+        this.isCrossing = isCrossing;
+    }
 
     // Constructeurs
     public Runway() {}

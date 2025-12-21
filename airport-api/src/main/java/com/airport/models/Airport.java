@@ -62,6 +62,34 @@ public class Airport {
         this.wikipediaLink = wikipediaLink;
         this.keywords = keywords;
     }
+    private Integer runwayCount;
+    private Integer longestRunwayLength;
+    private Integer destinationCount;
+    
+    // Getters et setters
+    public Integer getRunwayCount() {
+        return runwayCount;
+    }
+    
+    public void setRunwayCount(Integer runwayCount) {
+        this.runwayCount = runwayCount;
+    }
+    
+    public Integer getLongestRunwayLength() {
+        return longestRunwayLength;
+    }
+    
+    public void setLongestRunwayLength(Integer longestRunwayLength) {
+        this.longestRunwayLength = longestRunwayLength;
+    }
+    
+    public Integer getDestinationCount() {
+        return destinationCount;
+    }
+    
+    public void setDestinationCount(Integer destinationCount) {
+        this.destinationCount = destinationCount;
+    }
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
     

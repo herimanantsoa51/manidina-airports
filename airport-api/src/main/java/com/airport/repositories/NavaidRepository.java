@@ -575,6 +575,220 @@ public class NavaidRepository  {
         
         return 0;
     }
+
+
+    public List<Map<String, Object>> getNavaidTypes() throws SQLException {
+        String sql = "SELECT type, COUNT(*) as count, " +
+                     "MIN(frequency_khz) as min_freq, MAX(frequency_khz) as max_freq " +
+                     "FROM navaids " +
+                     "WHERE type IS NOT NULL AND TRIM(type) != '' " +
+                     "GROUP BY type " +
+                     "ORDER BY count DESC";
+        
+        List<Map<String, Object>> types = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            
+            while (rs.next()) {
+                Map<String, Object> type = new HashMap<>();
+                type.put("value", rs.getString("type"));
+                type.put("label", rs.getString("type"));
+                type.put("count", rs.getInt("count"));
+                type.put("description", getNavaidTypeDescription(rs.getString("type")));
+                types.add(type);
+            }
+        }
+        
+        return types;
+    }
+    
+    private String getNavaidTypeDescription(String type) {
+        switch (type) {
+            case "VOR": return "VHF Omnidirectional Range - Radio navigation aid";
+            case "NDB": return "Non-Directional Beacon - Radio beacon";
+            case "DME": return "Distance Measuring Equipment";
+            case "TACAN": return "Tactical Air Navigation";
+            case "VOR-DME": return "VOR with DME";
+            case "VORTAC": return "VOR and TACAN combined";
+            case "NDB-DME": return "NDB with DME";
+            default: return "Navigation aid";
+        }
+    }
+    
+    public List<Map<String, Object>> getNavaidStats() throws SQLException {
+        String sql = "SELECT type, COUNT(*) as count, " +
+                     "AVG(frequency_khz) as avg_freq, " +
+                     "MIN(frequency_khz) as min_freq, " +
+                     "MAX(frequency_khz) as max_freq " +
+                     "FROM navaids " +
+                     "WHERE type IS NOT NULL AND TRIM(type) != '' " +
+                     "GROUP BY type " +
+                     "ORDER BY count DESC";
+        
+        List<Map<String, Object>> stats = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            
+            while (rs.next()) {
+                Map<String, Object> stat = new HashMap<>();
+                stat.put("type", rs.getString("type"));
+                stat.put("count", rs.getInt("count"));
+                stat.put("avgFrequency", rs.getDouble("avg_freq"));
+                stat.put("minFrequency", rs.getDouble("min_freq"));
+                stat.put("maxFrequency", rs.getDouble("max_freq"));
+                stats.add(stat);
+            }
+        }
+        
+        return stats;
+    }
+    
+    public List<Navaid> searchNavaidsAdvanced(
+        String type, String country, String usageType, String power,
+        Integer minFrequency, Integer maxFrequency, String associatedAirport,
+        String searchText, int limit, int offset
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT id, ident, name, type, frequency_khz, latitude_deg, longitude_deg, " +
+            "elevation_ft, iso_country, associated_airport, usage_type, power " +
+            "FROM navaids WHERE 1=1 "
+        );
+        
+        // Filtres de base
+        if (type != null && !type.isBlank()) 
+            sql.append("AND type = ? ");
+        if (country != null && !country.isBlank()) 
+            sql.append("AND iso_country = ? ");
+        if (usageType != null && !usageType.isBlank()) 
+            sql.append("AND usage_type = ? ");
+        if (power != null && !power.isBlank()) 
+            sql.append("AND power = ? ");
+        if (minFrequency != null) 
+            sql.append("AND frequency_khz >= ? ");
+        if (maxFrequency != null) 
+            sql.append("AND frequency_khz <= ? ");
+        if (associatedAirport != null && !associatedAirport.isBlank()) 
+            sql.append("AND associated_airport = ? ");
+        
+        // Recherche textuelle
+        if (searchText != null && !searchText.isBlank()) {
+            sql.append("AND (LOWER(name) LIKE LOWER(?) ");
+            sql.append("OR UPPER(ident) = UPPER(?) ");
+            sql.append("OR UPPER(associated_airport) = UPPER(?)) ");
+        }
+        
+        sql.append("ORDER BY name LIMIT ? OFFSET ?");
+        
+        List<Navaid> navaids = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            
+            if (type != null && !type.isBlank()) 
+                stmt.setString(paramIndex++, type);
+            if (country != null && !country.isBlank()) 
+                stmt.setString(paramIndex++, country);
+            if (usageType != null && !usageType.isBlank()) 
+                stmt.setString(paramIndex++, usageType);
+            if (power != null && !power.isBlank()) 
+                stmt.setString(paramIndex++, power);
+            if (minFrequency != null) 
+                stmt.setInt(paramIndex++, minFrequency);
+            if (maxFrequency != null) 
+                stmt.setInt(paramIndex++, maxFrequency);
+            if (associatedAirport != null && !associatedAirport.isBlank()) 
+                stmt.setString(paramIndex++, associatedAirport);
+            
+            if (searchText != null && !searchText.isBlank()) {
+                String likeQuery = "%" + searchText + "%";
+                stmt.setString(paramIndex++, likeQuery);
+                stmt.setString(paramIndex++, searchText);
+                stmt.setString(paramIndex++, searchText);
+            }
+            
+            stmt.setInt(paramIndex++, limit);
+            stmt.setInt(paramIndex++, offset);
+            
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                navaids.add(mapNavaid(rs));
+            }
+        }
+        
+        return navaids;
+    }
+    
+    public int countNavaidsAdvanced(
+        String type, String country, String usageType, String power,
+        Integer minFrequency, Integer maxFrequency, String associatedAirport,
+        String searchText
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM navaids WHERE 1=1 ");
+        
+        if (type != null && !type.isBlank()) 
+            sql.append("AND type = ? ");
+        if (country != null && !country.isBlank()) 
+            sql.append("AND iso_country = ? ");
+        if (usageType != null && !usageType.isBlank()) 
+            sql.append("AND usage_type = ? ");
+        if (power != null && !power.isBlank()) 
+            sql.append("AND power = ? ");
+        if (minFrequency != null) 
+            sql.append("AND frequency_khz >= ? ");
+        if (maxFrequency != null) 
+            sql.append("AND frequency_khz <= ? ");
+        if (associatedAirport != null && !associatedAirport.isBlank()) 
+            sql.append("AND associated_airport = ? ");
+        
+        if (searchText != null && !searchText.isBlank()) {
+            sql.append("AND (LOWER(name) LIKE LOWER(?) ");
+            sql.append("OR UPPER(ident) = UPPER(?) ");
+            sql.append("OR UPPER(associated_airport) = UPPER(?)) ");
+        }
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            
+            if (type != null && !type.isBlank()) 
+                stmt.setString(paramIndex++, type);
+            if (country != null && !country.isBlank()) 
+                stmt.setString(paramIndex++, country);
+            if (usageType != null && !usageType.isBlank()) 
+                stmt.setString(paramIndex++, usageType);
+            if (power != null && !power.isBlank()) 
+                stmt.setString(paramIndex++, power);
+            if (minFrequency != null) 
+                stmt.setInt(paramIndex++, minFrequency);
+            if (maxFrequency != null) 
+                stmt.setInt(paramIndex++, maxFrequency);
+            if (associatedAirport != null && !associatedAirport.isBlank()) 
+                stmt.setString(paramIndex++, associatedAirport);
+            
+            if (searchText != null && !searchText.isBlank()) {
+                String likeQuery = "%" + searchText + "%";
+                stmt.setString(paramIndex++, likeQuery);
+                stmt.setString(paramIndex++, searchText);
+                stmt.setString(paramIndex++, searchText);
+            }
+            
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        }
+        
+        return 0;
+    }
     private Navaid mapNavaid(ResultSet rs) throws SQLException {
         Navaid navaid = new Navaid();
         navaid.setId(rs.getInt("id"));

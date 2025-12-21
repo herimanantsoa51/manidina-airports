@@ -28,6 +28,7 @@ const AIRPORT_TYPES = [
   'small_airport',
   'heliport',
   'seaplane_base',
+  'ballooport',
   'closed_airport'
 ];
 

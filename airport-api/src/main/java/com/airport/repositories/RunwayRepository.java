@@ -5,9 +5,12 @@ import com.airport.models.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.math.BigDecimal;
 import java.sql.*;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 // ============= RUNWAY REPOSITORY =============
 public class RunwayRepository {
@@ -16,6 +19,299 @@ public class RunwayRepository {
     /**
      * Récupère toutes les pistes d'un aéroport
      */
+    public List<Runway> searchRunways(
+    String surface, Integer minLength, Integer maxLength,
+    Integer minWidth, Integer maxWidth, Boolean lighted,
+    Boolean closed, String airport, Integer minHeading, Integer maxHeading,
+    Boolean showParallel, Boolean showCrossing, Integer angleTolerance,
+    int limit, int offset
+) throws SQLException {
+    
+    // Version simplifiée sans CTE - plus facile à maintenir
+    StringBuilder sql = new StringBuilder(
+        "SELECT r.*, a.name as airport_name, a.ident as airport_ident, " +
+        "a.iata_code, a.icao_code, a.municipality, a.iso_country, " +
+        "r.le_heading_degt, r.he_heading_degt, " +
+        "COUNT(DISTINCT r2.id) FILTER (WHERE " +
+        "  r2.airport_ref = r.airport_ref AND " +
+        "  r2.id != r.id AND " +
+        "  ABS(r2.le_heading_degt - r.le_heading_degt) <= ? " +
+        ") as parallel_count, " +
+        "COUNT(DISTINCT r2.id) FILTER (WHERE " +
+        "  r2.airport_ref = r.airport_ref AND " +
+        "  r2.id != r.id AND " +
+        "  ABS(ABS(r2.le_heading_degt - r.le_heading_degt) - 90) <= ? " +
+        ") as crossing_count " +
+        "FROM runways r " +
+        "JOIN airports a ON a.id = r.airport_ref " +
+        "LEFT JOIN runways r2 ON r2.airport_ref = r.airport_ref AND r2.id != r.id " +
+        "WHERE 1=1 "
+    );
+    
+    // Filtres de base
+    if (surface != null && !surface.isBlank()) 
+        sql.append("AND UPPER(r.surface) = UPPER(?) ");
+    if (minLength != null) 
+        sql.append("AND r.length_ft >= ? ");
+    if (maxLength != null) 
+        sql.append("AND r.length_ft <= ? ");
+    if (minWidth != null) 
+        sql.append("AND r.width_ft >= ? ");
+    if (maxWidth != null) 
+        sql.append("AND r.width_ft <= ? ");
+    if (lighted != null) 
+        sql.append("AND r.lighted = ? ");
+    if (closed != null) 
+        sql.append("AND r.closed = ? ");
+    if (airport != null && !airport.isBlank()) 
+        sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
+    
+    // Filtres par heading
+    if (minHeading != null || maxHeading != null) {
+        sql.append("AND (");
+        if (minHeading != null && maxHeading != null) {
+            sql.append("(r.le_heading_degt BETWEEN ? AND ?) OR (r.he_heading_degt BETWEEN ? AND ?)");
+        } else if (minHeading != null) {
+            sql.append("r.le_heading_degt >= ? OR r.he_heading_degt >= ?");
+        } else if (maxHeading != null) {
+            sql.append("r.le_heading_degt <= ? OR r.he_heading_degt <= ?");
+        }
+        sql.append(") ");
+    }
+    
+    // Group by
+    sql.append("GROUP BY r.id, a.id, r.airport_ref, a.name, a.ident, a.iata_code, a.icao_code, " +
+               "a.municipality, a.iso_country, r.le_heading_degt, r.he_heading_degt ");
+    
+    // HAVING pour les filtres avancés
+    if (showParallel || showCrossing) {
+        sql.append("HAVING 1=1 ");
+        if (showParallel) {
+            sql.append("AND COUNT(DISTINCT r2.id) FILTER (WHERE " +
+                       "r2.airport_ref = r.airport_ref AND " +
+                       "r2.id != r.id AND " +
+                       "ABS(r2.le_heading_degt - r.le_heading_degt) <= ?) > 0 ");
+        }
+        if (showCrossing) {
+            sql.append("AND COUNT(DISTINCT r2.id) FILTER (WHERE " +
+                       "r2.airport_ref = r.airport_ref AND " +
+                       "r2.id != r.id AND " +
+                       "ABS(ABS(r2.le_heading_degt - r.le_heading_degt) - 90) <= ?) > 0 ");
+        }
+    }
+    
+    sql.append("ORDER BY r.length_ft DESC NULLS LAST LIMIT ? OFFSET ?");
+    
+    List<Runway> runways = new ArrayList<>();
+    
+    try (Connection conn = DatabaseConfig.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+        
+        int paramIndex = 1;
+        int tolerance = angleTolerance != null ? angleTolerance : 5;
+        
+        // Paramètres pour les fonctions FILTER (doivent être avant les autres paramètres)
+        stmt.setInt(paramIndex++, tolerance);  // Pour parallel_count
+        stmt.setInt(paramIndex++, tolerance);  // Pour crossing_count
+        
+        // Paramètres WHERE
+        if (surface != null && !surface.isBlank()) 
+            stmt.setString(paramIndex++, surface);
+        if (minLength != null) 
+            stmt.setInt(paramIndex++, minLength);
+        if (maxLength != null) 
+            stmt.setInt(paramIndex++, maxLength);
+        if (minWidth != null) 
+            stmt.setInt(paramIndex++, minWidth);
+        if (maxWidth != null) 
+            stmt.setInt(paramIndex++, maxWidth);
+        if (lighted != null) 
+            stmt.setBoolean(paramIndex++, lighted);
+        if (closed != null) 
+            stmt.setBoolean(paramIndex++, closed);
+        if (airport != null && !airport.isBlank()) {
+            stmt.setString(paramIndex++, airport);
+            stmt.setString(paramIndex++, airport);
+            stmt.setString(paramIndex++, airport);
+        }
+        if (minHeading != null && maxHeading != null) {
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(minHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(maxHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(minHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(maxHeading));
+        } else if (minHeading != null) {
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(minHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(minHeading));
+        } else if (maxHeading != null) {
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(maxHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(maxHeading));
+        }
+        
+        // Paramètres HAVING
+        if (showParallel) {
+            stmt.setInt(paramIndex++, tolerance);
+        }
+        if (showCrossing) {
+            stmt.setInt(paramIndex++, tolerance);
+        }
+        
+        stmt.setInt(paramIndex++, limit);
+        stmt.setInt(paramIndex++, offset);
+        
+        log.debug("SQL Query: {}", sql.toString());
+        log.debug("Parameters: tolerance={}, surface={}, airport={}", tolerance, surface, airport);
+        
+        ResultSet rs = stmt.executeQuery();
+        
+        while (rs.next()) {
+            Runway runway = mapRunway(rs);
+            // Ajouter les informations supplémentaires
+            runway.setAirportName(rs.getString("airport_name"));
+            runway.setAirportIdent(rs.getString("airport_ident"));
+            runway.setIataCode(rs.getString("iata_code"));
+            runway.setIcaoCode(rs.getString("icao_code"));
+            runway.setParallelCount(rs.getInt("parallel_count"));
+            runway.setCrossingCount(rs.getInt("crossing_count"));
+            
+            // Calculer isParallel et isCrossing
+            runway.setIsParallel(rs.getInt("parallel_count") > 0);
+            runway.setIsCrossing(rs.getInt("crossing_count") > 0);
+            
+            runways.add(runway);
+        }
+        
+        log.info("Found {} runways", runways.size());
+        
+    } catch (SQLException e) {
+        log.error("Error in searchRunways - SQL: {}", sql.toString(), e);
+        throw e;
+    }
+    
+    return runways;
+}
+
+public int countRunways(
+    String surface, Integer minLength, Integer maxLength,
+    Integer minWidth, Integer maxWidth, Boolean lighted,
+    Boolean closed, String airport, Integer minHeading, Integer maxHeading,
+    Boolean showParallel, Boolean showCrossing, Integer angleTolerance
+) throws SQLException {
+    
+    // Version simplifiée pour le count
+    StringBuilder sql = new StringBuilder(
+        "SELECT COUNT(DISTINCT r.id) " +
+        "FROM runways r " +
+        "JOIN airports a ON a.id = r.airport_ref " +
+        "LEFT JOIN runways r2 ON r2.airport_ref = r.airport_ref AND r2.id != r.id " +
+        "WHERE 1=1 "
+    );
+    
+    // Filtres de base
+    if (surface != null && !surface.isBlank()) 
+        sql.append("AND UPPER(r.surface) = UPPER(?) ");
+    if (minLength != null) 
+        sql.append("AND r.length_ft >= ? ");
+    if (maxLength != null) 
+        sql.append("AND r.length_ft <= ? ");
+    if (minWidth != null) 
+        sql.append("AND r.width_ft >= ? ");
+    if (maxWidth != null) 
+        sql.append("AND r.width_ft <= ? ");
+    if (lighted != null) 
+        sql.append("AND r.lighted = ? ");
+    if (closed != null) 
+        sql.append("AND r.closed = ? ");
+    if (airport != null && !airport.isBlank()) 
+        sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
+    
+    // Filtres par heading
+    if (minHeading != null || maxHeading != null) {
+        sql.append("AND (");
+        if (minHeading != null && maxHeading != null) {
+            sql.append("(r.le_heading_degt BETWEEN ? AND ?) OR (r.he_heading_degt BETWEEN ? AND ?)");
+        } else if (minHeading != null) {
+            sql.append("r.le_heading_degt >= ? OR r.he_heading_degt >= ?");
+        } else if (maxHeading != null) {
+            sql.append("r.le_heading_degt <= ? OR r.he_heading_degt <= ?");
+        }
+        sql.append(") ");
+    }
+    
+    // Conditions pour parallèles/croisées
+    int tolerance = angleTolerance != null ? angleTolerance : 5;
+    if (showParallel || showCrossing) {
+        sql.append("AND (");
+        List<String> conditions = new ArrayList<>();
+        if (showParallel) {
+            conditions.add("EXISTS (SELECT 1 FROM runways r2 WHERE " +
+                          "r2.airport_ref = r.airport_ref AND " +
+                          "r2.id != r.id AND " +
+                          "ABS(r2.le_heading_degt - r.le_heading_degt) <= ?)");
+        }
+        if (showCrossing) {
+            conditions.add("EXISTS (SELECT 1 FROM runways r2 WHERE " +
+                          "r2.airport_ref = r.airport_ref AND " +
+                          "r2.id != r.id AND " +
+                          "ABS(ABS(r2.le_heading_degt - r.le_heading_degt) - 90) <= ?)");
+        }
+        sql.append(String.join(" OR ", conditions));
+        sql.append(") ");
+    }
+    
+    try (Connection conn = DatabaseConfig.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+        
+        int paramIndex = 1;
+        
+        // Paramètres WHERE
+        if (surface != null && !surface.isBlank()) 
+            stmt.setString(paramIndex++, surface);
+        if (minLength != null) 
+            stmt.setInt(paramIndex++, minLength);
+        if (maxLength != null) 
+            stmt.setInt(paramIndex++, maxLength);
+        if (minWidth != null) 
+            stmt.setInt(paramIndex++, minWidth);
+        if (maxWidth != null) 
+            stmt.setInt(paramIndex++, maxWidth);
+        if (lighted != null) 
+            stmt.setBoolean(paramIndex++, lighted);
+        if (closed != null) 
+            stmt.setBoolean(paramIndex++, closed);
+        if (airport != null && !airport.isBlank()) {
+            stmt.setString(paramIndex++, airport);
+            stmt.setString(paramIndex++, airport);
+            stmt.setString(paramIndex++, airport);
+        }
+        if (minHeading != null && maxHeading != null) {
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(minHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(maxHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(minHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(maxHeading));
+        } else if (minHeading != null) {
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(minHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(minHeading));
+        } else if (maxHeading != null) {
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(maxHeading));
+            stmt.setBigDecimal(paramIndex++, BigDecimal.valueOf(maxHeading));
+        }
+        
+        // Paramètres pour parallèles/croisées
+        if (showParallel) {
+            stmt.setInt(paramIndex++, tolerance);
+        }
+        if (showCrossing) {
+            stmt.setInt(paramIndex++, tolerance);
+        }
+        
+        ResultSet rs = stmt.executeQuery();
+        if (rs.next()) {
+            return rs.getInt(1);
+        }
+    }
+    
+    return 0;
+}
     public List<Runway> findByAirport(String ident) {
         List<Runway> runways = new ArrayList<>();
         String sql = 
@@ -197,147 +493,37 @@ public class RunwayRepository {
 
         } catch (SQLException e) {
             log.error("Error fetching runway by id", e);
-            throw new RuntimeException(e);
+            throw new RuntimeException("DATABASE_ERROR", e);
         }
+        
         return runway;
     }
-    public List<Runway> searchRunways(
-    String surface, Integer minLength, Integer maxLength,
-    Integer minWidth, Integer maxWidth, Boolean lighted,
-    Boolean closed, String airport, int limit, int offset
-    ) throws SQLException {
+    public List<Map<String, Object>> getSurfaceTypes() throws SQLException {
+        String sql = "SELECT UPPER(surface) as surface_type, COUNT(*) as count " +
+                    "FROM runways " +
+                    "WHERE surface IS NOT NULL AND TRIM(surface) != '' " +
+                    "GROUP BY UPPER(surface) " +
+                    "ORDER BY count DESC";
         
-        StringBuilder sql = new StringBuilder(
-            "SELECT r.*, a.name as airport_name, a.ident as airport_ident, " +
-            "a.iata_code, a.icao_code, a.municipality, a.iso_country " +
-            "FROM runways r " +
-            "JOIN airports a ON a.id = r.airport_ref " +
-            "WHERE 1=1 "
-        );
-        
-        if (surface != null && !surface.isBlank()) 
-            sql.append("AND UPPER(r.surface) = UPPER(?) ");
-        if (minLength != null) 
-            sql.append("AND r.length_ft >= ? ");
-        if (maxLength != null) 
-            sql.append("AND r.length_ft <= ? ");
-        if (minWidth != null) 
-            sql.append("AND r.width_ft >= ? ");
-        if (maxWidth != null) 
-            sql.append("AND r.width_ft <= ? ");
-        if (lighted != null) 
-            sql.append("AND r.lighted = ? ");
-        if (closed != null) 
-            sql.append("AND r.closed = ? ");
-        if (airport != null && !airport.isBlank()) 
-            sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
-        
-        sql.append("ORDER BY r.length_ft DESC NULLS LAST LIMIT ? OFFSET ?");
-        
-        List<Runway> runways = new ArrayList<>();
+        List<Map<String, Object>> surfaces = new ArrayList<>();
         
         try (Connection conn = DatabaseConfig.getConnection();
-            PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
-            
-            int paramIndex = 1;
-            if (surface != null && !surface.isBlank()) 
-                stmt.setString(paramIndex++, surface);
-            if (minLength != null) 
-                stmt.setInt(paramIndex++, minLength);
-            if (maxLength != null) 
-                stmt.setInt(paramIndex++, maxLength);
-            if (minWidth != null) 
-                stmt.setInt(paramIndex++, minWidth);
-            if (maxWidth != null) 
-                stmt.setInt(paramIndex++, maxWidth);
-            if (lighted != null) 
-                stmt.setBoolean(paramIndex++, lighted);
-            if (closed != null) 
-                stmt.setBoolean(paramIndex++, closed);
-            if (airport != null && !airport.isBlank()) {
-                stmt.setString(paramIndex++, airport);
-                stmt.setString(paramIndex++, airport);
-                stmt.setString(paramIndex++, airport);
-            }
-            stmt.setInt(paramIndex++, limit);
-            stmt.setInt(paramIndex++, offset);
-            
-            ResultSet rs = stmt.executeQuery();
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            ResultSet rs = stmt.executeQuery()) {
             
             while (rs.next()) {
-                Runway runway = mapRunway(rs);
-                runway.setAirportIdent(rs.getString("airport_ident"));
-                runways.add(runway);
+                Map<String, Object> surface = new HashMap<>();
+                surface.put("value", rs.getString("surface_type"));
+                surface.put("label", rs.getString("surface_type"));
+                surface.put("count", rs.getInt("count"));
+                surfaces.add(surface);
             }
         }
         
-        return runways;
+        return surfaces;
     }
 
-    /**
-     * Compte les pistes avec filtres
-     */
-    public int countRunways(
-        String surface, Integer minLength, Integer maxLength,
-        Integer minWidth, Integer maxWidth, Boolean lighted,
-        Boolean closed, String airport
-    ) throws SQLException {
-        
-        StringBuilder sql = new StringBuilder(
-            "SELECT COUNT(*) FROM runways r " +
-            "JOIN airports a ON a.id = r.airport_ref " +
-            "WHERE 1=1 "
-        );
-        
-        if (surface != null && !surface.isBlank()) 
-            sql.append("AND UPPER(r.surface) = UPPER(?) ");
-        if (minLength != null) 
-            sql.append("AND r.length_ft >= ? ");
-        if (maxLength != null) 
-            sql.append("AND r.length_ft <= ? ");
-        if (minWidth != null) 
-            sql.append("AND r.width_ft >= ? ");
-        if (maxWidth != null) 
-            sql.append("AND r.width_ft <= ? ");
-        if (lighted != null) 
-            sql.append("AND r.lighted = ? ");
-        if (closed != null) 
-            sql.append("AND r.closed = ? ");
-        if (airport != null && !airport.isBlank()) 
-            sql.append("AND (a.ident = ? OR a.iata_code = ? OR a.icao_code = ?) ");
-        
-        try (Connection conn = DatabaseConfig.getConnection();
-            PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
-            
-            int paramIndex = 1;
-            if (surface != null && !surface.isBlank()) 
-                stmt.setString(paramIndex++, surface);
-            if (minLength != null) 
-                stmt.setInt(paramIndex++, minLength);
-            if (maxLength != null) 
-                stmt.setInt(paramIndex++, maxLength);
-            if (minWidth != null) 
-                stmt.setInt(paramIndex++, minWidth);
-            if (maxWidth != null) 
-                stmt.setInt(paramIndex++, maxWidth);
-            if (lighted != null) 
-                stmt.setBoolean(paramIndex++, lighted);
-            if (closed != null) 
-                stmt.setBoolean(paramIndex++, closed);
-            if (airport != null && !airport.isBlank()) {
-                stmt.setString(paramIndex++, airport);
-                stmt.setString(paramIndex++, airport);
-                stmt.setString(paramIndex++, airport);
-            }
-            
-            ResultSet rs = stmt.executeQuery();
-            if (rs.next()) {
-                return rs.getInt(1);
-            }
-        }
-        
-        return 0;
-    }
+   
     private Runway mapRunway(ResultSet rs) throws SQLException {
         Runway runway = new Runway();
         runway.setId(rs.getInt("id"));

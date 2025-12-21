@@ -275,7 +275,8 @@ export const AirportDetailPage: React.FC = () => {
                       <div 
                         key={rwy.id} 
                         className={`runway-item ${rwy.closed ? 'runway-closed' : ''}`}
-                        onClick={() => navigate(`/runway/${rwy.id}`)}
+                        onClick={() => { console.log('Navigating to runway', rwy.id);
+                          navigate(`/runway/${rwy.id}`)}}
                       >
                         <div className="runway-header">
                           <div className="runway-idents">

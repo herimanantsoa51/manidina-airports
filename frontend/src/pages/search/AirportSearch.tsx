@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, ChevronRight, Plane, MapPin, CheckCircle } from 'lucide-react';
+import { Search, Filter, ChevronRight, Plane, MapPin} from 'lucide-react';
 import api, { fetchCountries, fetchRegions } from '../../lib/api';
 
 interface AirportFilters {
@@ -11,6 +11,12 @@ interface AirportFilters {
   scheduled?: boolean | null;
   minElevation?: number;
   maxElevation?: number;
+  minRunways?: number;
+  maxRunways?: number;
+  minRunwayLength?: number;
+  maxRunwayLength?: number;
+  minDestinations?: number;
+  maxDestinations?: number;
   query?: string;
 }
 
@@ -24,6 +30,7 @@ export default function AirportSearch() {
   const [currentPage, setCurrentPage] = useState(1);
   const [countries, setCountries] = useState<any[]>([]);
   const [regions, setRegions] = useState<any[]>([]);
+  const initialLoadDone = useRef(false);
   const limit = 50;
 
   const airportTypes = [
@@ -33,7 +40,7 @@ export default function AirportSearch() {
     { value: 'heliport', label: 'Heliport' },
     { value: 'seaplane_base', label: 'Seaplane Base' },
     { value: 'balloonport', label: 'Balloonport' },
-    { value: 'closed_airport', label: 'Closed Airport' }
+    { value: 'closed', label: 'Closed Airport' }
   ];
 
   const continents = [
@@ -58,9 +65,22 @@ export default function AirportSearch() {
     }
   }, [filters.country]);
 
+  // Recherche initiale - charger TOUS les aéroports au début
   useEffect(() => {
-    handleSearch();
-  }, [currentPage]);
+    if (!initialLoadDone.current) {
+      initialLoadDone.current = true;
+      handleSearch();
+    }
+  }, []);
+
+  // Recherche quand les filtres changent (avec debounce)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      handleSearch();
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [filters, currentPage]);
 
   const loadCountries = async () => {
     try {
@@ -80,19 +100,24 @@ export default function AirportSearch() {
     }
   };
 
-  const handleSearch = async () => {
+  const handleSearch = useCallback(async () => {
     setLoading(true);
     try {
       const queryParams = new URLSearchParams();
       
+      // Si recherche textuelle
       if (filters.query) {
-        const searchResponse = await api.get(`/airports/search?q=${encodeURIComponent(filters.query)}&limit=${limit}`);
+        queryParams.append('q', filters.query);
+        queryParams.append('limit', String(limit));
+        queryParams.append('offset', String((currentPage - 1) * limit));
+        const searchResponse = await api.get(`/airports/search?${queryParams}`);
         setResults(searchResponse.data.results || searchResponse.data || []);
-        setTotalResults((searchResponse.data.results || searchResponse.data || []).length);
+        setTotalResults(searchResponse.data.total || (searchResponse.data.results || searchResponse.data || []).length);
         setLoading(false);
         return;
       }
       
+      // Filtres normaux
       if (filters.type) queryParams.append('type', filters.type);
       if (filters.continent) queryParams.append('continent', filters.continent);
       if (filters.country) queryParams.append('country', filters.country);
@@ -102,6 +127,12 @@ export default function AirportSearch() {
       }
       if (filters.minElevation) queryParams.append('minElevation', String(filters.minElevation));
       if (filters.maxElevation) queryParams.append('maxElevation', String(filters.maxElevation));
+      if (filters.minRunways) queryParams.append('minRunways', String(filters.minRunways));
+      if (filters.maxRunways) queryParams.append('maxRunways', String(filters.maxRunways));
+      if (filters.minRunwayLength) queryParams.append('minRunwayLength', String(filters.minRunwayLength));
+      if (filters.maxRunwayLength) queryParams.append('maxRunwayLength', String(filters.maxRunwayLength));
+      if (filters.minDestinations) queryParams.append('minDestinations', String(filters.minDestinations));
+      if (filters.maxDestinations) queryParams.append('maxDestinations', String(filters.maxDestinations));
       
       queryParams.append('limit', String(limit));
       queryParams.append('offset', String((currentPage - 1) * limit));
@@ -116,10 +147,11 @@ export default function AirportSearch() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [filters, currentPage, limit]);
 
   const handleFilterChange = (key: keyof AirportFilters, value: any) => {
     setFilters(prev => ({ ...prev, [key]: value }));
+    // Toujours réinitialiser à la page 1 quand un filtre change
     setCurrentPage(1);
   };
 
@@ -132,6 +164,11 @@ export default function AirportSearch() {
     navigate(`/airport/${airport.ident}`);
   };
 
+  // Calculer les filtres actifs
+  const activeFiltersCount = Object.values(filters).filter(
+    value => value !== undefined && value !== null && value !== '' && value !== false
+  ).length;
+
   return (
     <div className="entity-search">
       <div className="search-layout">
@@ -139,7 +176,7 @@ export default function AirportSearch() {
           <div className="filter-header">
             <div className="filter-title">
               <Filter size={18} />
-              <span>Filters</span>
+              <span>Filters {activeFiltersCount > 0 && `(${activeFiltersCount})`}</span>
             </div>
             <button className="btn-secondary btn-sm" onClick={handleClearFilters}>
               Clear
@@ -154,7 +191,6 @@ export default function AirportSearch() {
                 placeholder="Airport name, code, city..."
                 value={filters.query || ''}
                 onChange={(e) => handleFilterChange('query', e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
               />
             </div>
 
@@ -235,7 +271,74 @@ export default function AirportSearch() {
               </div>
             </div>
 
+            {/* Nouveaux filtres pour les pistes */}
             <div className="filter-section">
+              <label>Number of Runways</label>
+              <div className="range-inputs">
+                <input
+                  type="number"
+                  placeholder="Min"
+                  min="0"
+                  value={filters.minRunways || ''}
+                  onChange={(e) => handleFilterChange('minRunways', e.target.value ? Number(e.target.value) : undefined)}
+                />
+                <span>to</span>
+                <input
+                  type="number"
+                  placeholder="Max"
+                  min="0"
+                  value={filters.maxRunways || ''}
+                  onChange={(e) => handleFilterChange('maxRunways', e.target.value ? Number(e.target.value) : undefined)}
+                />
+              </div>
+            </div>
+
+            <div className="filter-section">
+              <label>Runway Length (feet)</label>
+              <div className="range-inputs">
+                <input
+                  type="number"
+                  placeholder="Min"
+                  min="0"
+                  value={filters.minRunwayLength || ''}
+                  onChange={(e) => handleFilterChange('minRunwayLength', e.target.value ? Number(e.target.value) : undefined)}
+                />
+                <span>to</span>
+                <input
+                  type="number"
+                  placeholder="Max"
+                  min="0"
+                  value={filters.maxRunwayLength || ''}
+                  onChange={(e) => handleFilterChange('maxRunwayLength', e.target.value ? Number(e.target.value) : undefined)}
+                />
+              </div>
+              <div className="filter-hint">
+                Ex: 2000-5000ft pour les pistes moyennes
+              </div>
+            </div>
+
+            <div className="filter-section">
+              <label>Number of Destinations</label>
+              <div className="range-inputs">
+                <input
+                  type="number"
+                  placeholder="Min"
+                  min="0"
+                  value={filters.minDestinations || ''}
+                  onChange={(e) => handleFilterChange('minDestinations', e.target.value ? Number(e.target.value) : undefined)}
+                />
+                <span>to</span>
+                <input
+                  type="number"
+                  placeholder="Max"
+                  min="0"
+                  value={filters.maxDestinations || ''}
+                  onChange={(e) => handleFilterChange('maxDestinations', e.target.value ? Number(e.target.value) : undefined)}
+                />
+              </div>
+            </div>
+
+            {/* <div className="filter-section">
               <label>Service Type</label>
               <div className="checkbox-group">
                 <label className="checkbox-label">
@@ -266,12 +369,7 @@ export default function AirportSearch() {
                   All
                 </label>
               </div>
-            </div>
-
-            <button className="btn-primary btn-full" onClick={handleSearch}>
-              <Search size={16} />
-              Apply Filters
-            </button>
+            </div> */}
           </div>
         </div>
 
@@ -280,6 +378,9 @@ export default function AirportSearch() {
             <div className="results-info">
               <span className="results-count">{totalResults.toLocaleString()}</span>
               <span className="results-label">airports found</span>
+              {totalResults > 0 && (
+                <span className="results-page">Page {currentPage} of {Math.ceil(totalResults / limit)}</span>
+              )}
             </div>
             <button
               className="btn-secondary btn-sm"
@@ -310,6 +411,9 @@ export default function AirportSearch() {
                         {airport.scheduledService && (
                           <span className="badge badge-success">Scheduled</span>
                         )}
+                        {airport.runwayCount && (
+                          <span className="badge badge-info">{airport.runwayCount} runways</span>
+                        )}
                       </div>
                     </div>
                     
@@ -331,6 +435,24 @@ export default function AirportSearch() {
                           <Plane size={14} />
                           <span className="meta-label">Elevation:</span>
                           <span className="meta-value">{airport.elevationFt.toLocaleString()} ft</span>
+                        </div>
+                      )}
+                      {airport.runwayCount && (
+                        <div className="meta-item">
+                          <span className="meta-label">Runways:</span>
+                          <span className="meta-value">{airport.runwayCount}</span>
+                        </div>
+                      )}
+                      {airport.longestRunwayLength && (
+                        <div className="meta-item">
+                          <span className="meta-label">Longest Runway:</span>
+                          <span className="meta-value">{airport.longestRunwayLength.toLocaleString()} ft</span>
+                        </div>
+                      )}
+                      {airport.destinationCount && (
+                        <div className="meta-item">
+                          <span className="meta-label">Destinations:</span>
+                          <span className="meta-value">{airport.destinationCount}</span>
                         </div>
                       )}
                     </div>

@@ -60,71 +60,71 @@ public class SearchController {
     /**
      * Recherche avancée avec filtres complexes
      */
-    public static void advancedSearch(Context ctx) {
-        String entityType = ctx.queryParam("entity");
+    // public static void advancedSearch(Context ctx) {
+    //     String entityType = ctx.queryParam("entity");
         
-        if (entityType == null || entityType.isBlank()) {
-            ctx.status(400).json(Map.of("error", "Parameter 'entity' is required"));
-            return;
-        }
+    //     if (entityType == null || entityType.isBlank()) {
+    //         ctx.status(400).json(Map.of("error", "Parameter 'entity' is required"));
+    //         return;
+    //     }
 
-        Map<String, Object> response = new LinkedHashMap<>();
+    //     Map<String, Object> response = new LinkedHashMap<>();
 
-        try {
-            switch (entityType.toLowerCase()) {
-                case "airports":
-                    response = searchAirportsAdvanced(ctx);
-                    break;
-                case "routes":
-                    response = searchRoutesAdvanced(ctx);
-                    break;
-                case "aircraft":
-                    response = searchAircraftAdvanced(ctx);
-                    break;
-                case "navaids":
-                    response = searchNavaidsAdvanced(ctx);
-                    break;
-                case "waypoints":
-                    response = searchWaypointsAdvanced(ctx);
-                    break;
-                default:
-                    ctx.status(400).json(Map.of("error", "Invalid entity type"));
-                    return;
-            }
+    //     try {
+    //         switch (entityType.toLowerCase()) {
+    //             case "airports":
+    //                 response = searchAirportsAdvanced(ctx);
+    //                 break;
+    //             case "routes":
+    //                 response = searchRoutesAdvanced(ctx);
+    //                 break;
+    //             case "aircraft":
+    //                 response = searchAircraftAdvanced(ctx);
+    //                 break;
+    //             case "navaids":
+    //                 response = searchNavaidsAdvanced(ctx);
+    //                 break;
+    //             case "waypoints":
+    //                 response = searchWaypointsAdvanced(ctx);
+    //                 break;
+    //             default:
+    //                 ctx.status(400).json(Map.of("error", "Invalid entity type"));
+    //                 return;
+    //         }
 
-            ctx.json(response);
+    //         ctx.json(response);
 
-        } catch (Exception e) {
-            log.error("Error in advanced search", e);
-            ctx.status(500).json(Map.of("error", e.getMessage()));
-        }
-    }
+    //     } catch (Exception e) {
+    //         log.error("Error in advanced search", e);
+    //         ctx.status(500).json(Map.of("error", e.getMessage()));
+    //     }
+    // }
 
     /**
      * Recherche avancée aéroports
      */
-    private static Map<String, Object> searchAirportsAdvanced(Context ctx) {
-        String type = ctx.queryParam("type");
-        String continent = ctx.queryParam("continent");
-        String country = ctx.queryParam("country");
-        String region = ctx.queryParam("region");
-        Boolean scheduled = ctx.queryParamAsClass("scheduled", Boolean.class).getOrDefault(null);
-        String sortBy = ctx.queryParam("sort");
-        int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(100);
-        int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+    // private static Map<String, Object> searchAirportsAdvanced(Context ctx) {
+    //     String type = ctx.queryParam("type");
+    //     String continent = ctx.queryParam("continent");
+    //     String country = ctx.queryParam("country");
+    //     String region = ctx.queryParam("region");
+    //     Boolean scheduled = ctx.queryParamAsClass("scheduled", Boolean.class).getOrDefault(null);
+    //     String sortBy = ctx.queryParam("sort");
+    //     int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(100);
+    //     int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
 
-        var airports = airportRepo.findAirports(type, continent, country, region, scheduled, sortBy, limit, offset);
-        int total = airportRepo.countAirports(type, continent, country, region, scheduled);
+    //     var airports = airportRepo.findAirports(type, continent, country, region, scheduled, sortBy, limit, offset);
+    //     int total = airportRepo.countAirports(type, continent, country, region, scheduled);
 
-        Map<String, Object> response = new LinkedHashMap<>();
-        response.put("data", airports);
-        response.put("count", airports.size());
-        response.put("total", total);
-        response.put("limit", limit);
-        response.put("offset", offset);
+    //     Map<String, Object> response = new LinkedHashMap<>();
+    //     response.put("data", airports);
+    //     response.put("count", airports.size());
+    //     response.put("total", total);
+    //     response.put("limit", limit);
+    //     response.put("offset", offset);
         
-        return response;
-    }
+    //     return response;
+    // }
 
     /**
      * Recherche avancée routes (avec jointures complexes)

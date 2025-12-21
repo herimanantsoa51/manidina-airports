@@ -21,14 +21,24 @@ public class AirportService {
      * Récupère les aéroports avec filtres
      */
     public Map<String, Object> getAirports(String type, String continent, String country,
-                                           String region, Boolean scheduled, 
-                                           String sortBy, int limit, int offset) {
+                                       String region, Boolean scheduled, 
+                                       Integer minElevation, Integer maxElevation,
+                                       Integer minRunways, Integer maxRunways,
+                                       Integer minRunwayLength, Integer maxRunwayLength,
+                                       Integer minDestinations, Integer maxDestinations,
+                                       String sortBy, int limit, int offset) {
         log.info("Fetching airports with filters - type:{}, continent:{}, country:{}", 
-                 type, continent, country);
+                type, continent, country);
 
         var airports = repository.findAirports(type, continent, country, region, 
-                                               scheduled, sortBy, limit, offset);
-        int total = repository.countAirports(type, continent, country, region, scheduled);
+                                            scheduled, minElevation, maxElevation,
+                                            minRunways, maxRunways, minRunwayLength, maxRunwayLength,
+                                            minDestinations, maxDestinations,
+                                            sortBy, limit, offset);
+        int total = repository.countAirports(type, continent, country, region, scheduled,
+                                            minElevation, maxElevation, minRunways, maxRunways,
+                                            minRunwayLength, maxRunwayLength,
+                                            minDestinations, maxDestinations);
 
         Map<String, Object> response = new HashMap<>();
         response.put("data", airports);
@@ -47,7 +57,7 @@ public class AirportService {
         log.info("Searching airports with query: {}", query);
 
         var airports = repository.searchAirports(query, limit);
-
+        
         Map<String, Object> response = new HashMap<>();
         response.put("query", query);
         response.put("results", airports);

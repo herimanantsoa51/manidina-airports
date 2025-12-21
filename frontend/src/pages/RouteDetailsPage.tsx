@@ -109,7 +109,7 @@ const RouteDetailsPage: React.FC = () => {
             ← Back
           </button>
           <button className="btn-view-map" onClick={handleViewOnMap}>
-            🗺️ View on Map
+             View on Map
           </button>
         </div>
         <div className="route-title">

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { fetchCountryDetails } from '../lib/api';
 import type { CountryDetailsResponse } from '../types/airport';
-import { ArrowLeft, Globe, MapPin, Map } from 'lucide-react';
+import { ArrowLeft, Globe, MapPin, Map, Plane, Navigation, Users, ChevronRight } from 'lucide-react';
 import '../styles/country-details.css';
 
 const CountryDetailsPage: React.FC = () => {
@@ -64,7 +64,7 @@ const CountryDetailsPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="country-details-page">
+      <div className="country-details-page loading">
         <div className="loading-container">
           <div className="spinner"></div>
           <p>Loading country details...</p>
@@ -80,6 +80,7 @@ const CountryDetailsPage: React.FC = () => {
           <h2>Error</h2>
           <p>{error || 'Country not found'}</p>
           <button className="btn-primary" onClick={() => navigate(-1)}>
+            <ArrowLeft size={16} />
             Go Back
           </button>
         </div>
@@ -109,7 +110,7 @@ const CountryDetailsPage: React.FC = () => {
         </button>
         
         <div className="country-hero">
-          <div className="country-flag-large">
+          <div className="country-flag">
             <Globe size={48} />
           </div>
           <div className="country-info">
@@ -137,183 +138,273 @@ const CountryDetailsPage: React.FC = () => {
       </div>
 
       {/* Statistics */}
-      <div className="stats-grid">
-        <div className="stat-card">
-          <div className="stat-value">{statistics.totalAirports}</div>
-          <div className="stat-label">Total Airports</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{statistics.scheduledAirports}</div>
-          <div className="stat-label">Scheduled Service</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{statistics.totalRegions}</div>
-          <div className="stat-label">Regions</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{statistics.airlinesCount}</div>
-          <div className="stat-label">Airlines</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-value">{statistics.runwaysCount}</div>
-          <div className="stat-label">Runways</div>
+      <div className="stats-section">
+        <div className="stats-grid">
+          <div className="stat-card">
+            <div className="stat-icon">
+              <MapPin size={20} />
+            </div>
+            <div className="stat-content">
+              <div className="stat-value">{statistics.totalAirports.toLocaleString()}</div>
+              <div className="stat-label">Airports</div>
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon">
+              <Plane size={20} />
+            </div>
+            <div className="stat-content">
+              <div className="stat-value">{statistics.scheduledAirports.toLocaleString()}</div>
+              <div className="stat-label">Scheduled</div>
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon">
+              <Navigation size={20} />
+            </div>
+            <div className="stat-content">
+              <div className="stat-value">{statistics.totalRegions.toLocaleString()}</div>
+              <div className="stat-label">Regions</div>
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon">
+              <Users size={20} />
+            </div>
+            <div className="stat-content">
+              <div className="stat-value">{statistics.airlinesCount.toLocaleString()}</div>
+              <div className="stat-label">Airlines</div>
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-icon">
+              <Map size={20} />
+            </div>
+            <div className="stat-content">
+              <div className="stat-value">{statistics.runwaysCount.toLocaleString()}</div>
+              <div className="stat-label">Runways</div>
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="country-tabs">
-        <button 
-          className={`tab ${activeTab === 'overview' ? 'active' : ''}`}
-          onClick={() => setActiveTab('overview')}
-        >
-          Overview
-        </button>
-        <button 
-          className={`tab ${activeTab === 'airports' ? 'active' : ''}`}
-          onClick={() => setActiveTab('airports')}
-        >
-          Airports ({airports.length})
-        </button>
-        <button 
-          className={`tab ${activeTab === 'regions' ? 'active' : ''}`}
-          onClick={() => setActiveTab('regions')}
-        >
-          Regions ({regions.length})
-        </button>
-        <button 
-          className={`tab ${activeTab === 'airlines' ? 'active' : ''}`}
-          onClick={() => setActiveTab('airlines')}
-        >
-          Airlines ({topAirlines.length})
-        </button>
+      <div className="tabs-section">
+        <div className="tabs-container">
+          <button 
+            className={`tab-btn ${activeTab === 'overview' ? 'active' : ''}`}
+            onClick={() => setActiveTab('overview')}
+          >
+            <Globe size={16} />
+            Overview
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'airports' ? 'active' : ''}`}
+            onClick={() => setActiveTab('airports')}
+          >
+            <MapPin size={16} />
+            Airports
+            <span className="tab-count">{airports.length}</span>
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'regions' ? 'active' : ''}`}
+            onClick={() => setActiveTab('regions')}
+          >
+            <Navigation size={16} />
+            Regions
+            <span className="tab-count">{regions.length}</span>
+          </button>
+          <button 
+            className={`tab-btn ${activeTab === 'airlines' ? 'active' : ''}`}
+            onClick={() => setActiveTab('airlines')}
+          >
+            <Users size={16} />
+            Airlines
+            <span className="tab-count">{topAirlines.length}</span>
+          </button>
+        </div>
       </div>
 
       {/* Content */}
-      <div className="country-content">
+      <div className="content-section">
         {activeTab === 'overview' && (
-          <div className="overview-section">
-            <div className="overview-grid">
-              {/* Top Regions */}
-              <div className="overview-card">
-                <h3>Top Regions</h3>
-                <div className="list-items">
+          <div className="overview-content">
+            <div className="content-grid">
+              <div className="content-card">
+                <div className="card-header">
+                  <h3>
+                    <Navigation size={18} />
+                    Top Regions
+                  </h3>
+                </div>
+                <div className="card-list">
                   {regions.slice(0, 5).map(region => (
                     <div 
                       key={region.id} 
                       className="list-item clickable"
                       onClick={() => navigateToRegion(region.code)}
                     >
-                      <div className="item-codes">
-                        <span className="code">{region.code}</span>
+                      <div className="item-info">
+                        <div className="item-code">{region.code}</div>
+                        <div className="item-name">{region.name}</div>
                       </div>
-                      <span className="item-name">{region.name}</span>
+                      <ChevronRight size={16} />
                     </div>
                   ))}
                 </div>
+                {regions.length > 5 && (
+                  <div className="card-footer">
+                    <button 
+                      className="btn-view-all"
+                      onClick={() => setActiveTab('regions')}
+                    >
+                      View all {regions.length} regions
+                    </button>
+                  </div>
+                )}
               </div>
 
-              {/* Top Airlines */}
-              <div className="overview-card">
-                <h3>Top Airlines</h3>
-                <div className="list-items">
+              <div className="content-card">
+                <div className="card-header">
+                  <h3>
+                    <Users size={18} />
+                    Top Airlines
+                  </h3>
+                </div>
+                <div className="card-list">
                   {topAirlines.slice(0, 5).map(airline => (
                     <div 
                       key={airline.id} 
                       className="list-item clickable"
                       onClick={() => navigateToAirline(airline.id)}
                     >
-                      <div className="item-codes">
-                        {airline.iataCode && <span className="code iata">{airline.iataCode}</span>}
-                        {airline.icaoCode && <span className="code icao">{airline.icaoCode}</span>}
+                      <div className="item-info">
+                        <div className="item-codes">
+                          {airline.iataCode && <span className="code-badge iata">{airline.iataCode}</span>}
+                          {airline.icaoCode && <span className="code-badge icao">{airline.icaoCode}</span>}
+                        </div>
+                        <div className="item-name">{airline.name}</div>
                       </div>
-                      <span className="item-name">{airline.name}</span>
-                      <span className="item-count">{airline.routeCount} routes</span>
+                      <div className="item-meta">
+                        <span className="route-count">{airline.routeCount} routes</span>
+                        <ChevronRight size={16} />
+                      </div>
                     </div>
                   ))}
                 </div>
+                {topAirlines.length > 5 && (
+                  <div className="card-footer">
+                    <button 
+                      className="btn-view-all"
+                      onClick={() => setActiveTab('airlines')}
+                    >
+                      View all {topAirlines.length} airlines
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
         )}
 
         {activeTab === 'airports' && (
-          <div className="airports-section">
-            <div className="section-header">
-              <h2>Airports in {country.name}</h2>
-              <input
-                type="text"
-                placeholder="Search airports..."
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                className="filter-input"
-              />
+          <div className="airports-content">
+            <div className="content-header">
+              <h2>
+                <MapPin size={20} />
+                Airports in {country.name}
+              </h2>
+              <div className="search-box">
+                <input
+                  type="text"
+                  placeholder="Search airports by name, code, or city..."
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  className="search-input"
+                />
+              </div>
             </div>
 
             {filteredAirports.length === 0 ? (
               <div className="empty-state">
+                <MapPin size={48} />
                 <p>No airports found</p>
+                {filter && (
+                  <button 
+                    className="btn-clear-filter"
+                    onClick={() => setFilter('')}
+                  >
+                    Clear search
+                  </button>
+                )}
               </div>
             ) : (
-              <div className="airports-grid">
-                {filteredAirports.map((airport) => (
-                  <div key={airport.id} className="airport-card">
-                    <div className="airport-card-header">
-                      <div className="airport-codes">
-                        {airport.iataCode && (
-                          <span className="code iata">{airport.iataCode}</span>
-                        )}
-                        {airport.icaoCode && (
-                          <span className="code icao">{airport.icaoCode}</span>
-                        )}
-                        {!airport.iataCode && !airport.icaoCode && (
-                          <span className="code ident">{airport.ident}</span>
-                        )}
+              <>
+                <div className="airports-grid">
+                  {filteredAirports.map((airport) => (
+                    <div key={airport.id} className="airport-card">
+                      <div className="airport-header">
+                        <div className="airport-codes">
+                          {airport.iataCode && (
+                            <span className="code-badge iata">{airport.iataCode}</span>
+                          )}
+                          {airport.icaoCode && (
+                            <span className="code-badge icao">{airport.icaoCode}</span>
+                          )}
+                          {!airport.iataCode && !airport.icaoCode && (
+                            <span className="code-badge ident">{airport.ident}</span>
+                          )}
+                        </div>
+                        <span className={`type-badge ${airport.scheduledService ? 'scheduled' : ''}`}>
+                          {airport.type.replace('_', ' ')}
+                        </span>
                       </div>
-                      <span className={`type-badge ${airport.scheduledService ? 'scheduled' : ''}`}>
-                        {airport.type.replace('_', ' ')}
-                      </span>
-                    </div>
-                    
-                    <h3 className="airport-name">{airport.name}</h3>
-                    
-                    {airport.municipality && (
-                      <p className="airport-location">
-                        <MapPin size={14} style={{ display: 'inline', marginRight: '4px' }} />
-                        {airport.municipality}
-                      </p>
-                    )}
+                      
+                      <h3 className="airport-name">{airport.name}</h3>
+                      
+                      {airport.municipality && (
+                        <div className="airport-location">
+                          <MapPin size={14} />
+                          <span>{airport.municipality}</span>
+                        </div>
+                      )}
 
-                    <div className="airport-actions">
-                      <button 
-                        className="btn-secondary btn-small"
-                        onClick={() => navigateToMap(airport.ident)}
-                      >
-                        <Map size={14} />
-                        Map
-                      </button>
-                      <button 
-                        className="btn-primary btn-small"
-                        onClick={() => navigateToAirport(airport.ident)}
-                      >
-                        View Details
-                      </button>
+                      <div className="airport-actions">
+                        <button 
+                          className="btn-secondary"
+                          onClick={() => navigateToMap(airport.ident)}
+                        >
+                          <Map size={14} />
+                          Map
+                        </button>
+                        <button 
+                          className="btn-primary"
+                          onClick={() => navigateToAirport(airport.ident)}
+                        >
+                          View Details
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {filteredAirports.length > 0 && (
-              <div className="airports-count">
-                Showing {filteredAirports.length} of {airports.length} airports
-              </div>
+                  ))}
+                </div>
+                
+                <div className="results-info">
+                  Showing {filteredAirports.length} of {airports.length} airports
+                  {filter && ' (filtered)'}
+                </div>
+              </>
             )}
           </div>
         )}
 
         {activeTab === 'regions' && (
-          <div className="regions-section">
-            <h2>Regions in {country.name}</h2>
+          <div className="regions-content">
+            <div className="content-header">
+              <h2>
+                <Navigation size={20} />
+                Regions in {country.name}
+              </h2>
+            </div>
             <div className="regions-grid">
               {regions.map(region => (
                 <div 
@@ -321,9 +412,11 @@ const CountryDetailsPage: React.FC = () => {
                   className="region-card"
                   onClick={() => navigateToRegion(region.code)}
                 >
-                  <div className="region-code">{region.code}</div>
+                  <div className="region-header">
+                    <div className="region-code">{region.code}</div>
+                    <ChevronRight size={18} />
+                  </div>
                   <div className="region-name">{region.name}</div>
-                  <div className="region-view-more">View Details →</div>
                 </div>
               ))}
             </div>
@@ -331,8 +424,13 @@ const CountryDetailsPage: React.FC = () => {
         )}
 
         {activeTab === 'airlines' && (
-          <div className="airlines-section">
-            <h2>Airlines from {country.name}</h2>
+          <div className="airlines-content">
+            <div className="content-header">
+              <h2>
+                <Users size={20} />
+                Airlines from {country.name}
+              </h2>
+            </div>
             <div className="airlines-grid">
               {topAirlines.map(airline => (
                 <div 
@@ -342,13 +440,16 @@ const CountryDetailsPage: React.FC = () => {
                 >
                   <div className="airline-header">
                     <div className="airline-codes">
-                      {airline.iataCode && <span className="code iata">{airline.iataCode}</span>}
-                      {airline.icaoCode && <span className="code icao">{airline.icaoCode}</span>}
+                      {airline.iataCode && <span className="code-badge iata">{airline.iataCode}</span>}
+                      {airline.icaoCode && <span className="code-badge icao">{airline.icaoCode}</span>}
                     </div>
                     <span className="route-count">{airline.routeCount} routes</span>
                   </div>
                   <div className="airline-name">{airline.name}</div>
-                  <div className="airline-view-more">View Details →</div>
+                  <div className="airline-footer">
+                    <span>View Details</span>
+                    <ChevronRight size={16} />
+                  </div>
                 </div>
               ))}
             </div>

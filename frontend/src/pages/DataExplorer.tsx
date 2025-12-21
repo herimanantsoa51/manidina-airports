@@ -14,8 +14,6 @@ type EntityType = 'airports' | 'runways' | 'frequencies' | 'navaids' | 'routes' 
 
 export function DataExplorer() {
   const [activeEntity, setActiveEntity] = useState<EntityType>('airports');
-  const [globalQuery, setGlobalQuery] = useState('');
-
   const entities: { value: EntityType; label: string }[] = [
     { value: 'airports', label: 'Airports' },
     { value: 'runways', label: 'Runways' },

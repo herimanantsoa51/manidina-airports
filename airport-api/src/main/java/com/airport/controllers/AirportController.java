@@ -5,6 +5,7 @@ import io.javalin.http.Context;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.List;
+import java.util.Map;
 
 public class AirportController {
     private static final Logger log = LoggerFactory.getLogger(AirportController.class);
@@ -22,12 +23,24 @@ public class AirportController {
             String region = ctx.queryParam("region");
             Boolean scheduled = ctx.queryParamAsClass("scheduled", Boolean.class)
                       .getOrDefault(null);
-
+            Integer minElevation = ctx.queryParamAsClass("minElevation", Integer.class).getOrDefault(null);
+            Integer maxElevation = ctx.queryParamAsClass("maxElevation", Integer.class).getOrDefault(null);
+            Integer minRunways = ctx.queryParamAsClass("minRunways", Integer.class).getOrDefault(null);
+            Integer maxRunways = ctx.queryParamAsClass("maxRunways", Integer.class).getOrDefault(null);
+            Integer minRunwayLength = ctx.queryParamAsClass("minRunwayLength", Integer.class).getOrDefault(null);
+            Integer maxRunwayLength = ctx.queryParamAsClass("maxRunwayLength", Integer.class).getOrDefault(null);
+            Integer minDestinations = ctx.queryParamAsClass("minDestinations", Integer.class).getOrDefault(null);
+            Integer maxDestinations = ctx.queryParamAsClass("maxDestinations", Integer.class).getOrDefault(null);
+            
             String sortBy = ctx.queryParamAsClass("sort", String.class).getOrDefault("name");
             Integer limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(100);
             Integer offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
-
-            var airports = service.getAirports(type, continent, country, region, scheduled, sortBy, limit, offset);
+    
+            var airports = service.getAirports(type, continent, country, region, scheduled, 
+                                              minElevation, maxElevation, minRunways, maxRunways,
+                                              minRunwayLength, maxRunwayLength, 
+                                              minDestinations, maxDestinations,
+                                              sortBy, limit, offset);
             ctx.json(airports);
         } catch (Exception e) {
             log.error("Error fetching airports", e);
@@ -36,11 +49,11 @@ public class AirportController {
     }
     // Dans AirportController.java - AJOUTER cette méthode
 
-/**
- * GET /api/airports/map-data
- * Endpoint optimisé pour la carte - retourne uniquement les données essentielles
- * Supporte filtrage par zone géographique (bounds)
- */
+        /**
+         * GET /api/airports/map-data
+         * Endpoint optimisé pour la carte - retourne uniquement les données essentielles
+         * Supporte filtrage par zone géographique (bounds)
+         */
     public static void getMapData(Context ctx) {
         try {
             // Filtres de base
@@ -125,7 +138,6 @@ public class AirportController {
             ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
         }
     }
-
     /**
      * GET /api/airports/{ident}
      */

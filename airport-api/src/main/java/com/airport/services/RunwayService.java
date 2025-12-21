@@ -115,14 +115,16 @@ public class RunwayService {
 
         Map<String, Object> response = new HashMap<>();
         response.put("runway", runway);
-        response.put("airport", Map.of(
-            "ident", airport.getIdent(),
-            "name", airport.getName(),
-            "iataCode", airport.getIataCode(),
-            "icaoCode", airport.getIcaoCode(),
-            "municipality", airport.getMunicipality(),
-            "country", airport.getIsoCountry()
-        ));
+        Map<String, Object> airportMap = new HashMap<>();
+        airportMap.put("ident", airport.getIdent());
+        airportMap.put("name", airport.getName());
+        airportMap.put("iataCode", airport.getIataCode());        // null OK
+        airportMap.put("icaoCode", airport.getIcaoCode());        // null OK
+        airportMap.put("municipality", airport.getMunicipality());// null OK
+        airportMap.put("country", airport.getIsoCountry());
+
+        response.put("airport", airportMap);
+
 
         return response;
     }

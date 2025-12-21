@@ -18,37 +18,6 @@ public class FrequencyController {
     /**
      * Recherche avancée de fréquences
      */
-    public static void searchFrequencies(Context ctx) {
-        try {
-            String type = ctx.queryParam("type");
-            Double minFrequency = ctx.queryParamAsClass("minFrequency", Double.class).getOrDefault(null);
-            Double maxFrequency = ctx.queryParamAsClass("maxFrequency", Double.class).getOrDefault(null);
-            String airport = ctx.queryParam("airport");
-            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
-            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
-
-            var frequencies = frequencyRepo.searchFrequencies(
-                type, minFrequency, maxFrequency, airport, limit, offset
-            );
-            
-            int total = frequencyRepo.countFrequencies(
-                type, minFrequency, maxFrequency, airport
-            );
-
-            Map<String, Object> response = new LinkedHashMap<>();
-            response.put("data", frequencies);
-            response.put("count", frequencies.size());
-            response.put("total", total);
-            response.put("limit", limit);
-            response.put("offset", offset);
-
-            ctx.json(response);
-
-        } catch (Exception e) {
-            log.error("Error searching frequencies", e);
-            ctx.status(500).json(Map.of("error", e.getMessage()));
-        }
-    }
     /**
      * GET /api/frequencies/airport/{ident}
      * Fréquences d'un aéroport spécifique
@@ -136,6 +105,81 @@ public class FrequencyController {
         } catch (Exception e) {
             log.error("Error fetching frequency type distribution", e);
             ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
+        }
+    }
+
+
+    public static void searchFrequencies(Context ctx) {
+        try {
+            log.info("Searching airport frequencies with filters");
+            
+            String type = ctx.queryParam("type");
+            Double minFrequency = ctx.queryParamAsClass("minFrequency", Double.class).getOrDefault(null);
+            Double maxFrequency = ctx.queryParamAsClass("maxFrequency", Double.class).getOrDefault(null);
+            String airport = ctx.queryParam("airport");
+            String description = ctx.queryParam("description");
+            
+            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
+            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+
+            var frequencies = frequencyRepo.searchFrequencies(
+                type, minFrequency, maxFrequency, airport, description, limit, offset
+            );
+            
+            int total = frequencyRepo.countFrequencies(type, minFrequency, maxFrequency, airport, description);
+
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("data", frequencies);
+            response.put("count", frequencies.size());
+            response.put("total", total);
+            response.put("limit", limit);
+            response.put("offset", offset);
+
+            ctx.json(response);
+
+        } catch (Exception e) {
+            log.error("Error searching airport frequencies", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
+    
+    public static void getFrequencyTypes(Context ctx) {
+        try {
+            log.info("Fetching airport frequency types");
+            var types = frequencyRepo.getFrequencyTypes();
+            ctx.json(types);
+        } catch (Exception e) {
+            log.error("Error fetching frequency types", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
+    
+    public static void getFrequencyStats(Context ctx) {
+        try {
+            log.info("Fetching airport frequency statistics");
+            var stats = frequencyRepo.getFrequencyStats();
+            ctx.json(stats);
+        } catch (Exception e) {
+            log.error("Error fetching frequency statistics", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
+    
+    public static void getFrequencyById(Context ctx) {
+        try {
+            String idParam = ctx.pathParam("id");
+            log.info("Fetching airport frequency by ID: {}", idParam);
+            
+            int id = Integer.parseInt(idParam);
+            // Vous pouvez ajouter une méthode findById dans le repository si nécessaire
+            ctx.status(404).json(Map.of("error", "Not implemented yet"));
+            
+        } catch (NumberFormatException e) {
+            log.warn("Invalid frequency ID format: {}", ctx.pathParam("id"));
+            ctx.status(400).json(Map.of("error", "Invalid frequency ID format"));
+        } catch (Exception e) {
+            log.error("Error fetching frequency by ID", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
         }
     }
 }

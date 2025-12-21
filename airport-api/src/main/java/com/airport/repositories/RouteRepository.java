@@ -976,235 +976,327 @@ public Map<String, Object> getAirlineCoverage(Integer airlineId) throws SQLExcep
 
     // Ajouter à RouteRepository.java
 
-/**
- * Recherche avancée complète avec tous les filtres possibles
- */
-public List<Map<String, Object>> searchAdvanced(
-    String sourceCountry, String destCountry, String airlineCountry,
-    String source, String destination, Integer aircraftId, Boolean directOnly,
-    Integer minStops, Integer maxStops, int limit, int offset
-) throws SQLException {
-    
-    StringBuilder sql = new StringBuilder(
-        "SELECT DISTINCT " +
-        "  r.id, r.stops, r.codeshare, " +
-        "  src.ident as source_ident, src.name as source_name, " +
-        "  src.iso_country as source_country, src.municipality as source_city, " +
-        "  dst.ident as dest_ident, dst.name as dest_name, " +
-        "  dst.iso_country as dest_country, dst.municipality as dest_city, " +
-        "  al.id as airline_id, al.name as airline_name, " +
-        "  al.iata_code as airline_iata, al.icao_code as airline_icao, " +
-        "  al.country as airline_country " +
-        "FROM routes r " +
-        "JOIN airports src ON r.source_airport_id = src.id " +
-        "JOIN airports dst ON r.destination_airport_id = dst.id " +
-        "LEFT JOIN airlines al ON r.airline_id = al.id "
-    );
-    
-    if (aircraftId != null) {
-        sql.append("JOIN route_aircraft ra ON r.id = ra.route_id ");
-    }
-    
-    sql.append("WHERE 1=1 ");
-    
-    // Filtres pays
-    if (sourceCountry != null && !sourceCountry.isBlank()) {
-        sql.append("AND src.iso_country = ? ");
-    }
-    if (destCountry != null && !destCountry.isBlank()) {
-        sql.append("AND dst.iso_country = ? ");
-    }
-    if (airlineCountry != null && !airlineCountry.isBlank()) {
-        sql.append("AND al.country = ? ");
-    }
-    
-    // Filtres aéroports spécifiques
-    if (source != null && !source.isBlank()) {
-        sql.append("AND (src.ident = ? OR src.iata_code = ? OR src.icao_code = ?) ");
-    }
-    if (destination != null && !destination.isBlank()) {
-        sql.append("AND (dst.ident = ? OR dst.iata_code = ? OR dst.icao_code = ?) ");
-    }
-    
-    // Filtre avion
-    if (aircraftId != null) {
-        sql.append("AND ra.aircraft_id = ? ");
-    }
-    
-    // Filtres nombre d'escales
-    if (directOnly != null && directOnly) {
-        sql.append("AND r.stops = 0 ");
-    } else {
-        if (minStops != null) {
-            sql.append("AND r.stops >= ? ");
+    // Remplacer la méthode searchAdvanced dans RouteRepository.java
+
+    /**
+     * Recherche avancée complète avec filtre routeType (roundtrip/outbound_only)
+     */
+    public List<Map<String, Object>> searchAdvanced(
+        String sourceCountry, String destCountry, String airlineCountry,
+        String source, String destination, Integer aircraftId, Boolean directOnly,
+        Integer minStops, Integer maxStops, String routeType, int limit, int offset
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT DISTINCT " +
+            "  r.id, r.stops, r.codeshare, " +
+            "  src.ident as source_ident, src.name as source_name, " +
+            "  src.iso_country as source_country, src.municipality as source_city, " +
+            "  dst.ident as dest_ident, dst.name as dest_name, " +
+            "  dst.iso_country as dest_country, dst.municipality as dest_city, " +
+            "  al.id as airline_id, al.name as airline_name, " +
+            "  al.iata_code as airline_iata, al.icao_code as airline_icao, " +
+            "  al.country as airline_country"
+        );
+        
+        // Toujours calculer le routeType pour l'afficher (même sans filtre)
+        sql.append(", CASE " +
+            "  WHEN EXISTS ( " +
+            "    SELECT 1 FROM routes r2 " +
+            "    WHERE r2.source_airport_id = r.destination_airport_id " +
+            "    AND r2.destination_airport_id = r.source_airport_id " +
+            "    AND r2.airline_id = r.airline_id " +
+            "  ) THEN 'roundtrip' " +
+            "  ELSE 'outbound_only' " +
+            "END as route_type ");
+        
+        sql.append(
+            "FROM routes r " +
+            "JOIN airports src ON r.source_airport_id = src.id " +
+            "JOIN airports dst ON r.destination_airport_id = dst.id " +
+            "LEFT JOIN airlines al ON r.airline_id = al.id "
+        );
+        
+        if (aircraftId != null) {
+            sql.append("JOIN route_aircraft ra ON r.id = ra.route_id ");
         }
-        if (maxStops != null) {
-            sql.append("AND r.stops <= ? ");
+        
+        sql.append("WHERE 1=1 ");
+        
+        // Filtres pays
+        if (sourceCountry != null && !sourceCountry.isBlank()) {
+            sql.append("AND src.iso_country = ? ");
         }
-    }
-    
-    sql.append("ORDER BY src.name, dst.name LIMIT ? OFFSET ?");
-    
-    List<Map<String, Object>> routes = new ArrayList<>();
-    
-    try (Connection conn = DatabaseConfig.getConnection();
-         PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+        if (destCountry != null && !destCountry.isBlank()) {
+            sql.append("AND dst.iso_country = ? ");
+        }
+        if (airlineCountry != null && !airlineCountry.isBlank()) {
+            sql.append("AND al.country = ? ");
+        }
         
-        int paramIndex = 1;
-        
-        // Définir les paramètres
-        if (sourceCountry != null && !sourceCountry.isBlank()) 
-            stmt.setString(paramIndex++, sourceCountry);
-        if (destCountry != null && !destCountry.isBlank()) 
-            stmt.setString(paramIndex++, destCountry);
-        if (airlineCountry != null && !airlineCountry.isBlank()) 
-            stmt.setString(paramIndex++, airlineCountry);
-        
+        // Filtres aéroports spécifiques
         if (source != null && !source.isBlank()) {
-            stmt.setString(paramIndex++, source);
-            stmt.setString(paramIndex++, source);
-            stmt.setString(paramIndex++, source);
+            sql.append("AND (UPPER(src.ident) = UPPER(?) OR UPPER(src.iata_code) = UPPER(?) OR UPPER(src.icao_code) = UPPER(?)) ");
         }
         if (destination != null && !destination.isBlank()) {
-            stmt.setString(paramIndex++, destination);
-            stmt.setString(paramIndex++, destination);
-            stmt.setString(paramIndex++, destination);
+            sql.append("AND (UPPER(dst.ident) = UPPER(?) OR UPPER(dst.iata_code) = UPPER(?) OR UPPER(dst.icao_code) = UPPER(?)) ");
         }
         
-        if (aircraftId != null) 
-            stmt.setInt(paramIndex++, aircraftId);
-        
-        if (directOnly == null || !directOnly) {
-            if (minStops != null) 
-                stmt.setInt(paramIndex++, minStops);
-            if (maxStops != null) 
-                stmt.setInt(paramIndex++, maxStops);
+        // Filtre avion
+        if (aircraftId != null) {
+            sql.append("AND ra.aircraft_id = ? ");
         }
         
-        stmt.setInt(paramIndex++, limit);
-        stmt.setInt(paramIndex++, offset);
+        // Filtres nombre d'escales
+        if (directOnly != null && directOnly) {
+            sql.append("AND r.stops = 0 ");
+        } else {
+            if (minStops != null) {
+                sql.append("AND r.stops >= ? ");
+            }
+            if (maxStops != null) {
+                sql.append("AND r.stops <= ? ");
+            }
+        }
         
-        ResultSet rs = stmt.executeQuery();
+        // Filtre routeType - Utiliser un sous-select dans WHERE au lieu de HAVING
+        if (routeType != null && !routeType.isBlank()) {
+            if ("roundtrip".equalsIgnoreCase(routeType)) {
+                sql.append("AND EXISTS ( " +
+                    "  SELECT 1 FROM routes r2 " +
+                    "  WHERE r2.source_airport_id = r.destination_airport_id " +
+                    "  AND r2.destination_airport_id = r.source_airport_id " +
+                    "  AND r2.airline_id = r.airline_id " +
+                    ") ");
+            } else if ("outbound_only".equalsIgnoreCase(routeType)) {
+                sql.append("AND NOT EXISTS ( " +
+                    "  SELECT 1 FROM routes r2 " +
+                    "  WHERE r2.source_airport_id = r.destination_airport_id " +
+                    "  AND r2.destination_airport_id = r.source_airport_id " +
+                    "  AND r2.airline_id = r.airline_id " +
+                    ") ");
+            }
+        }
         
-        while (rs.next()) {
-            Map<String, Object> route = new LinkedHashMap<>();
-            route.put("id", rs.getInt("id"));
-            route.put("stops", rs.getInt("stops"));
-            route.put("codeshare", rs.getBoolean("codeshare"));
+        sql.append("ORDER BY src.name, dst.name LIMIT ? OFFSET ?");
+        
+        List<Map<String, Object>> routes = new ArrayList<>();
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
             
-            // Source
-            Map<String, Object> sourceMap = new HashMap<>();
-            sourceMap.put("ident", rs.getString("source_ident"));
-            sourceMap.put("name", rs.getString("source_name"));
-            sourceMap.put("country", rs.getString("source_country"));
-            sourceMap.put("city", rs.getString("source_city"));
-            route.put("source", sourceMap);
+            int paramIndex = 1;
             
-            // Destination
-            Map<String, Object> destMap = new HashMap<>();
-            destMap.put("ident", rs.getString("dest_ident"));
-            destMap.put("name", rs.getString("dest_name"));
-            destMap.put("country", rs.getString("dest_country"));
-            destMap.put("city", rs.getString("dest_city"));
-            route.put("destination", destMap);
+            // Définir les paramètres
+            if (sourceCountry != null && !sourceCountry.isBlank()) 
+                stmt.setString(paramIndex++, sourceCountry);
+            if (destCountry != null && !destCountry.isBlank()) 
+                stmt.setString(paramIndex++, destCountry);
+            if (airlineCountry != null && !airlineCountry.isBlank()) 
+                stmt.setString(paramIndex++, airlineCountry);
             
-            // Airline
-            if (rs.getObject("airline_id") != null) {
-                Map<String, Object> airlineMap = new HashMap<>();
-                airlineMap.put("id", rs.getInt("airline_id"));
-                airlineMap.put("name", rs.getString("airline_name"));
-                airlineMap.put("iataCode", rs.getString("airline_iata"));
-                airlineMap.put("icaoCode", rs.getString("airline_icao"));
-                airlineMap.put("country", rs.getString("airline_country"));
-                route.put("airline", airlineMap);
+            if (source != null && !source.isBlank()) {
+                stmt.setString(paramIndex++, source);
+                stmt.setString(paramIndex++, source);
+                stmt.setString(paramIndex++, source);
+            }
+            if (destination != null && !destination.isBlank()) {
+                stmt.setString(paramIndex++, destination);
+                stmt.setString(paramIndex++, destination);
+                stmt.setString(paramIndex++, destination);
             }
             
-            routes.add(route);
+            if (aircraftId != null) 
+                stmt.setInt(paramIndex++, aircraftId);
+            
+            if (directOnly == null || !directOnly) {
+                if (minStops != null) 
+                    stmt.setInt(paramIndex++, minStops);
+                if (maxStops != null) 
+                    stmt.setInt(paramIndex++, maxStops);
+            }
+            
+            // Note: routeType n'a plus besoin de paramètre car on utilise EXISTS/NOT EXISTS
+            
+            stmt.setInt(paramIndex++, limit);
+            stmt.setInt(paramIndex++, offset);
+            
+            ResultSet rs = stmt.executeQuery();
+            
+            while (rs.next()) {
+                Map<String, Object> route = new LinkedHashMap<>();
+                route.put("id", rs.getInt("id"));
+                route.put("stops", rs.getInt("stops"));
+                route.put("codeshare", rs.getBoolean("codeshare"));
+                
+                // Source
+                Map<String, Object> sourceMap = new HashMap<>();
+                sourceMap.put("ident", rs.getString("source_ident"));
+                sourceMap.put("name", rs.getString("source_name"));
+                sourceMap.put("country", rs.getString("source_country"));
+                sourceMap.put("city", rs.getString("source_city"));
+                route.put("source", sourceMap);
+                
+                // Destination
+                Map<String, Object> destMap = new HashMap<>();
+                destMap.put("ident", rs.getString("dest_ident"));
+                destMap.put("name", rs.getString("dest_name"));
+                destMap.put("country", rs.getString("dest_country"));
+                destMap.put("city", rs.getString("dest_city"));
+                route.put("destination", destMap);
+                
+                // Airline
+                if (rs.getObject("airline_id") != null) {
+                    Map<String, Object> airlineMap = new HashMap<>();
+                    airlineMap.put("id", rs.getInt("airline_id"));
+                    airlineMap.put("name", rs.getString("airline_name"));
+                    airlineMap.put("iataCode", rs.getString("airline_iata"));
+                    airlineMap.put("icaoCode", rs.getString("airline_icao"));
+                    airlineMap.put("country", rs.getString("airline_country"));
+                    route.put("airline", airlineMap);
+                }
+                
+                // RouteType - toujours inclus maintenant
+                route.put("routeType", rs.getString("route_type"));
+                
+                routes.add(route);
+            }
         }
-    }
-    
-    return routes;
-}
-
-/**
- * Compte les routes avec tous les filtres
- */
-public int countAdvanced(
-    String sourceCountry, String destCountry, String airlineCountry,
-    String source, String destination, Integer aircraftId, Boolean directOnly,
-    Integer minStops, Integer maxStops
-) throws SQLException {
-    
-    StringBuilder sql = new StringBuilder(
-        "SELECT COUNT(DISTINCT r.id) FROM routes r " +
-        "JOIN airports src ON r.source_airport_id = src.id " +
-        "JOIN airports dst ON r.destination_airport_id = dst.id " +
-        "LEFT JOIN airlines al ON r.airline_id = al.id "
-    );
-    
-    if (aircraftId != null) {
-        sql.append("JOIN route_aircraft ra ON r.id = ra.route_id ");
-    }
-    
-    sql.append("WHERE 1=1 ");
-    
-    if (sourceCountry != null && !sourceCountry.isBlank()) 
-        sql.append("AND src.iso_country = ? ");
-    if (destCountry != null && !destCountry.isBlank()) 
-        sql.append("AND dst.iso_country = ? ");
-    if (airlineCountry != null && !airlineCountry.isBlank()) 
-        sql.append("AND al.country = ? ");
-    if (source != null && !source.isBlank()) 
-        sql.append("AND (src.ident = ? OR src.iata_code = ? OR src.icao_code = ?) ");
-    if (destination != null && !destination.isBlank()) 
-        sql.append("AND (dst.ident = ? OR dst.iata_code = ? OR dst.icao_code = ?) ");
-    if (aircraftId != null) 
-        sql.append("AND ra.aircraft_id = ? ");
-    if (directOnly != null && directOnly) {
-        sql.append("AND r.stops = 0 ");
-    } else {
-        if (minStops != null) 
-            sql.append("AND r.stops >= ? ");
-        if (maxStops != null) 
-            sql.append("AND r.stops <= ? ");
-    }
-    
-    try (Connection conn = DatabaseConfig.getConnection();
-         PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
         
-        int paramIndex = 1;
+        return routes;
+    }
+
+    /**
+     * Compte les routes avec tous les filtres incluant routeType
+     */
+    public int countAdvanced(
+        String sourceCountry, String destCountry, String airlineCountry,
+        String source, String destination, Integer aircraftId, Boolean directOnly,
+        Integer minStops, Integer maxStops, String routeType
+    ) throws SQLException {
+        
+        StringBuilder sql = new StringBuilder(
+            "SELECT COUNT(DISTINCT r.id) FROM routes r " +
+            "JOIN airports src ON r.source_airport_id = src.id " +
+            "JOIN airports dst ON r.destination_airport_id = dst.id " +
+            "LEFT JOIN airlines al ON r.airline_id = al.id "
+        );
+        
+        if (aircraftId != null) {
+            sql.append("JOIN route_aircraft ra ON r.id = ra.route_id ");
+        }
+        
+        sql.append("WHERE 1=1 ");
         
         if (sourceCountry != null && !sourceCountry.isBlank()) 
-            stmt.setString(paramIndex++, sourceCountry);
+            sql.append("AND src.iso_country = ? ");
         if (destCountry != null && !destCountry.isBlank()) 
-            stmt.setString(paramIndex++, destCountry);
+            sql.append("AND dst.iso_country = ? ");
         if (airlineCountry != null && !airlineCountry.isBlank()) 
-            stmt.setString(paramIndex++, airlineCountry);
-        if (source != null && !source.isBlank()) {
-            stmt.setString(paramIndex++, source);
-            stmt.setString(paramIndex++, source);
-            stmt.setString(paramIndex++, source);
-        }
-        if (destination != null && !destination.isBlank()) {
-            stmt.setString(paramIndex++, destination);
-            stmt.setString(paramIndex++, destination);
-            stmt.setString(paramIndex++, destination);
-        }
+            sql.append("AND al.country = ? ");
+        if (source != null && !source.isBlank()) 
+            sql.append("AND (UPPER(src.ident) = UPPER(?) OR UPPER(src.iata_code) = UPPER(?) OR UPPER(src.icao_code) = UPPER(?)) ");
+        if (destination != null && !destination.isBlank()) 
+            sql.append("AND (UPPER(dst.ident) = UPPER(?) OR UPPER(dst.iata_code) = UPPER(?) OR UPPER(dst.icao_code) = UPPER(?)) ");
         if (aircraftId != null) 
-            stmt.setInt(paramIndex++, aircraftId);
-        if (directOnly == null || !directOnly) {
+            sql.append("AND ra.aircraft_id = ? ");
+        if (directOnly != null && directOnly) {
+            sql.append("AND r.stops = 0 ");
+        } else {
             if (minStops != null) 
-                stmt.setInt(paramIndex++, minStops);
+                sql.append("AND r.stops >= ? ");
             if (maxStops != null) 
-                stmt.setInt(paramIndex++, maxStops);
+                sql.append("AND r.stops <= ? ");
         }
         
-        ResultSet rs = stmt.executeQuery();
-        if (rs.next()) {
-            return rs.getInt(1);
+        // Filtre routeType avec EXISTS/NOT EXISTS
+        if (routeType != null && !routeType.isBlank()) {
+            if ("roundtrip".equalsIgnoreCase(routeType)) {
+                sql.append("AND EXISTS ( " +
+                    "  SELECT 1 FROM routes r2 " +
+                    "  WHERE r2.source_airport_id = r.destination_airport_id " +
+                    "  AND r2.destination_airport_id = r.source_airport_id " +
+                    "  AND r2.airline_id = r.airline_id " +
+                    ") ");
+            } else if ("outbound_only".equalsIgnoreCase(routeType)) {
+                sql.append("AND NOT EXISTS ( " +
+                    "  SELECT 1 FROM routes r2 " +
+                    "  WHERE r2.source_airport_id = r.destination_airport_id " +
+                    "  AND r2.destination_airport_id = r.source_airport_id " +
+                    "  AND r2.airline_id = r.airline_id " +
+                    ") ");
+            }
         }
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+            
+            int paramIndex = 1;
+            
+            if (sourceCountry != null && !sourceCountry.isBlank()) 
+                stmt.setString(paramIndex++, sourceCountry);
+            if (destCountry != null && !destCountry.isBlank()) 
+                stmt.setString(paramIndex++, destCountry);
+            if (airlineCountry != null && !airlineCountry.isBlank()) 
+                stmt.setString(paramIndex++, airlineCountry);
+            if (source != null && !source.isBlank()) {
+                stmt.setString(paramIndex++, source);
+                stmt.setString(paramIndex++, source);
+                stmt.setString(paramIndex++, source);
+            }
+            if (destination != null && !destination.isBlank()) {
+                stmt.setString(paramIndex++, destination);
+                stmt.setString(paramIndex++, destination);
+                stmt.setString(paramIndex++, destination);
+            }
+            if (aircraftId != null) 
+                stmt.setInt(paramIndex++, aircraftId);
+            if (directOnly == null || !directOnly) {
+                if (minStops != null) 
+                    stmt.setInt(paramIndex++, minStops);
+                if (maxStops != null) 
+                    stmt.setInt(paramIndex++, maxStops);
+            }
+            // Note: plus de paramètre pour routeType
+            
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        }
+        
+        return 0;
     }
-    
-    return 0;
-}
+
+    public List<Map<String, Integer>> findAllForGraph() {
+        List<Map<String, Integer>> routes = new ArrayList<>();
+        
+        String sql = 
+            "SELECT DISTINCT " +
+            "  r.source_airport_id as source_id, " +
+            "  r.destination_airport_id as dest_id " +
+            "FROM routes r " +
+            "WHERE r.source_airport_id IS NOT NULL " +
+            "  AND r.destination_airport_id IS NOT NULL";
+        
+        try (Connection conn = DatabaseConfig.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                Map<String, Integer> route = new HashMap<>();
+                route.put("source_id", rs.getInt("source_id"));
+                route.put("dest_id", rs.getInt("dest_id"));
+                routes.add(route);
+            }
+            
+        } catch (SQLException e) {
+            log.error("Error fetching routes for graph", e);
+            throw new RuntimeException(e);
+        }
+        
+        return routes;
+    }
+
+
 }

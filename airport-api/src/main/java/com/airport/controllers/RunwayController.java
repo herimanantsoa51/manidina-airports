@@ -18,6 +18,62 @@ public class RunwayController {
      * GET /api/runways/airport/{ident}
      * Pistes d'un aéroport spécifique
      */
+    public static void searchRunways(Context ctx) {
+        try {
+            String surface = ctx.queryParam("surface");
+            Integer minLength = ctx.queryParamAsClass("minLength", Integer.class).getOrDefault(null);
+            Integer maxLength = ctx.queryParamAsClass("maxLength", Integer.class).getOrDefault(null);
+            Integer minWidth = ctx.queryParamAsClass("minWidth", Integer.class).getOrDefault(null);
+            Integer maxWidth = ctx.queryParamAsClass("maxWidth", Integer.class).getOrDefault(null);
+            Boolean lighted = ctx.queryParamAsClass("lighted", Boolean.class).getOrDefault(null);
+            Boolean closed = ctx.queryParamAsClass("closed", Boolean.class).getOrDefault(null);
+            String airport = ctx.queryParam("airport");
+            Integer minHeading = ctx.queryParamAsClass("minHeading", Integer.class).getOrDefault(null);
+            Integer maxHeading = ctx.queryParamAsClass("maxHeading", Integer.class).getOrDefault(null);
+            Boolean showParallel = ctx.queryParamAsClass("showParallel", Boolean.class).getOrDefault(false);
+            Boolean showCrossing = ctx.queryParamAsClass("showCrossing", Boolean.class).getOrDefault(false);
+            Integer angleTolerance = ctx.queryParamAsClass("angleTolerance", Integer.class).getOrDefault(5);
+            
+            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
+            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
+    
+            var runways = runwayRepo.searchRunways(
+                surface, minLength, maxLength, minWidth, maxWidth,
+                lighted, closed, airport, minHeading, maxHeading,
+                showParallel, showCrossing, angleTolerance,
+                limit, offset
+            );
+            
+            int total = runwayRepo.countRunways(
+                surface, minLength, maxLength, minWidth, maxWidth,
+                lighted, closed, airport, minHeading, maxHeading,
+                showParallel, showCrossing, angleTolerance
+            );
+    
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("data", runways);
+            response.put("count", runways.size());
+            response.put("total", total);
+            response.put("limit", limit);
+            response.put("offset", offset);
+    
+            ctx.json(response);
+    
+        } catch (Exception e) {
+            log.error("Error searching runways", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
+    
+    public static void getSurfaces(Context ctx) {
+        try {
+            var surfaces = runwayRepo.getSurfaceTypes();
+            ctx.json(surfaces);
+        } catch (Exception e) {
+            log.error("Error fetching surface types", e);
+            ctx.status(500).json(Map.of("error", e.getMessage()));
+        }
+    }
     public static void getAirportRunways(Context ctx) {
         try {
             String ident = ctx.pathParam("ident");
@@ -121,51 +177,18 @@ public class RunwayController {
             ctx.json(runway);
         } catch (RuntimeException e) {
             log.error("Error fetching runway by ID", e);
-            if (e.getMessage().contains("not found")) {
-                ctx.status(404).json(java.util.Map.of("error", e.getMessage()));
+            String msg = e.getMessage();
+        
+            if (msg != null && msg.contains("not found")) {
+                ctx.status(404).json(Map.of("error", msg));
             } else {
-                ctx.status(500).json(java.util.Map.of("error", e.getMessage()));
+                ctx.status(500).json(Map.of("error", msg != null ? msg : "Internal server error"));
             }
-        } catch (Exception e) {
+        }
+         catch (Exception e) {
             log.error("Error fetching runway by ID", e);
             ctx.status(404).json(java.util.Map.of("error", e.getMessage()));
         }
     }
-     public static void searchRunways(Context ctx) {
-        try {
-            String surface = ctx.queryParam("surface");
-            Integer minLength = ctx.queryParamAsClass("minLength", Integer.class).getOrDefault(null);
-            Integer maxLength = ctx.queryParamAsClass("maxLength", Integer.class).getOrDefault(null);
-            Integer minWidth = ctx.queryParamAsClass("minWidth", Integer.class).getOrDefault(null);
-            Integer maxWidth = ctx.queryParamAsClass("maxWidth", Integer.class).getOrDefault(null);
-            Boolean lighted = ctx.queryParamAsClass("lighted", Boolean.class).getOrDefault(null);
-            Boolean closed = ctx.queryParamAsClass("closed", Boolean.class).getOrDefault(null);
-            String airport = ctx.queryParam("airport");
-            int limit = ctx.queryParamAsClass("limit", Integer.class).getOrDefault(50);
-            int offset = ctx.queryParamAsClass("offset", Integer.class).getOrDefault(0);
-
-            var runways = runwayRepo.searchRunways(
-                surface, minLength, maxLength, minWidth, maxWidth,
-                lighted, closed, airport, limit, offset
-            );
-            
-            int total = runwayRepo.countRunways(
-                surface, minLength, maxLength, minWidth, maxWidth,
-                lighted, closed, airport
-            );
-
-            Map<String, Object> response = new LinkedHashMap<>();
-            response.put("data", runways);
-            response.put("count", runways.size());
-            response.put("total", total);
-            response.put("limit", limit);
-            response.put("offset", offset);
-
-            ctx.json(response);
-
-        } catch (Exception e) {
-            log.error("Error searching runways", e);
-            ctx.status(500).json(Map.of("error", e.getMessage()));
-        }
-    }
+   
 }

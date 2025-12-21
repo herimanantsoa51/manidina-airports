@@ -13,64 +13,201 @@ import com.airport.config.DatabaseConfig;
 public class AirportRepository {
     private static final Logger log = LoggerFactory.getLogger(AirportRepository.class);
 
-    public List<Airport> findAirports(String type,String continent,String country,
-        String region,Boolean scheduled,String sortBy,int limit,int offset){
-            List<Airport> airports = new ArrayList<>();
+    public List<Airport> findAirports(String type, String continent, String country,
+        String region, Boolean scheduled, 
+        Integer minElevation, Integer maxElevation,
+        Integer minRunways, Integer maxRunways,
+        Integer minRunwayLength, Integer maxRunwayLength,
+        Integer minDestinations, Integer maxDestinations,
+        String sortBy, int limit, int offset) {
+    
+    List<Airport> airports = new ArrayList<>();
+    StringBuilder sql = new StringBuilder(
+        "SELECT a.id, a.ident, a.iata_code, a.icao_code, a.type, a.name, a.municipality, " +
+        "a.latitude_deg, a.longitude_deg, a.elevation_ft, a.continent, a.iso_country, " +
+        "a.iso_region, a.scheduled_service, a.tz_database, a.home_link, a.wikipedia_link, a.keywords, " +
+        "COUNT(DISTINCT rw.id) as runway_count, " +
+        "MAX(rw.length_ft) as longest_runway_length, " +
+        "COUNT(DISTINCT rt.id) as destination_count " +
+        "FROM airports a " +
+        "LEFT JOIN runways rw ON rw.airport_ref = a.id " +
+        "LEFT JOIN routes rt ON rt.source_airport_id = a.id " +
+        "WHERE 1=1"
+    );
+    
+    // Filtres de base
+    if (type != null && !type.isBlank()) {
+        sql.append(" AND a.type = CAST(? AS airport_type_enum)");
+    }
+    if (continent != null && !continent.isBlank()) {
+        sql.append(" AND a.continent = CAST(? AS continent_enum)");
+    }
+    if (country != null && !country.isBlank()) {
+        sql.append(" AND a.iso_country = ?");
+    }
+    if (region != null && !region.isBlank()) {
+        sql.append(" AND a.iso_region = ?");
+    }
+    if (scheduled != null) {
+        sql.append(" AND a.scheduled_service = ?");
+    }
+    if (minElevation != null) {
+        sql.append(" AND a.elevation_ft >= ?");
+    }
+    if (maxElevation != null) {
+        sql.append(" AND a.elevation_ft <= ?");
+    }
+    
+    // Group by pour les aggrégations
+    sql.append(" GROUP BY a.id, a.ident, a.iata_code, a.icao_code, a.type, a.name, a.municipality, ");
+    sql.append("a.latitude_deg, a.longitude_deg, a.elevation_ft, a.continent, a.iso_country, ");
+    sql.append("a.iso_region, a.scheduled_service, a.tz_database, a.home_link, a.wikipedia_link, a.keywords ");
+    
+    // Filtres après GROUP BY (HAVING clause)
+    sql.append(" HAVING 1=1");
+    
+    if (minRunways != null) {
+        sql.append(" AND COUNT(DISTINCT rw.id) >= ?");
+    }
+    if (maxRunways != null) {
+        sql.append(" AND COUNT(DISTINCT rw.id) <= ?");
+    }
+    if (minRunwayLength != null) {
+        sql.append(" AND MAX(rw.length_ft) >= ?");
+    }
+    if (maxRunwayLength != null) {
+        sql.append(" AND MAX(rw.length_ft) <= ?");
+    }
+    if (minDestinations != null) {
+        sql.append(" AND COUNT(DISTINCT rt.id) >= ?");
+    }
+    if (maxDestinations != null) {
+        sql.append(" AND COUNT(DISTINCT rt.id) <= ?");
+    }
+    
+    // Tri
+    String validSorts = "name,ident,type,municipality,elevation_ft,continent,runway_count,longest_runway_length,destination_count";
+    if (validSorts.contains(sortBy)) {
+        sql.append(" ORDER BY ").append(sortBy);
+    } else {
+        sql.append(" ORDER BY a.name");
+    }
+    
+    sql.append(" LIMIT ? OFFSET ?");
+    
+    try (Connection conn = DatabaseConfig.getConnection();
+         PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+        
+        int paramIndex = 1;
+        
+        // WHERE clause parameters
+        if (type != null && !type.isBlank()) stmt.setString(paramIndex++, type);
+        if (continent != null && !continent.isBlank()) stmt.setString(paramIndex++, continent);
+        if (country != null && !country.isBlank()) stmt.setString(paramIndex++, country);
+        if (region != null && !region.isBlank()) stmt.setString(paramIndex++, region);
+        if (scheduled != null) stmt.setBoolean(paramIndex++, scheduled);
+        if (minElevation != null) stmt.setInt(paramIndex++, minElevation);
+        if (maxElevation != null) stmt.setInt(paramIndex++, maxElevation);
+        
+        // HAVING clause parameters
+        if (minRunways != null) stmt.setInt(paramIndex++, minRunways);
+        if (maxRunways != null) stmt.setInt(paramIndex++, maxRunways);
+        if (minRunwayLength != null) stmt.setInt(paramIndex++, minRunwayLength);
+        if (maxRunwayLength != null) stmt.setInt(paramIndex++, maxRunwayLength);
+        if (minDestinations != null) stmt.setInt(paramIndex++, minDestinations);
+        if (maxDestinations != null) stmt.setInt(paramIndex++, maxDestinations);
+        
+        stmt.setInt(paramIndex++, limit);
+        stmt.setInt(paramIndex++, offset);
+        
+        ResultSet rs = stmt.executeQuery();
+        while (rs.next()) {
+            Airport airport = mapAirport(rs);
+            // Ajouter les métadonnées supplémentaires
+            airport.setRunwayCount(rs.getInt("runway_count"));
+            airport.setLongestRunwayLength(rs.getInt("longest_runway_length"));
+            airport.setDestinationCount(rs.getInt("destination_count"));
+            airports.add(airport);
+        }
+        
+    } catch (SQLException e) {
+        log.error("Error finding airports", e);
+        throw new RuntimeException(e);
+    }
+    
+    return airports;
+}
+
+        // Méthode count correspondante - OPTIMISÉE POUR VOTRE SCHÉMA
+        public int countAirports(String type, String continent, String country,
+                String region, Boolean scheduled,
+                Integer minElevation, Integer maxElevation,
+                Integer minRunways, Integer maxRunways,
+                Integer minRunwayLength, Integer maxRunwayLength,
+                Integer minDestinations, Integer maxDestinations) {
+            
             StringBuilder sql = new StringBuilder(
-                "SELECT id, ident, iata_code, icao_code, type, name, municipality, " +
-                "latitude_deg, longitude_deg, elevation_ft, continent, iso_country, " +
-                "iso_region, scheduled_service, tz_database, home_link, wikipedia_link, keywords " +
-                "FROM airports WHERE 1=1"
+                "SELECT COUNT(DISTINCT a.id) " +
+                "FROM airports a " +
+                "LEFT JOIN runways rw ON rw.airport_ref = a.id " +
+                "LEFT JOIN routes rt ON rt.source_airport_id = a.id " +
+                "WHERE 1=1"
             );
-            if (type != null && !type.isBlank()) {
-                sql.append(" AND type = ?");
-            }
-            if (continent != null && !continent.isBlank()) {
-                sql.append(" AND continent = CAST( ? continent_enum)");
-            }
-            if (country != null && !country.isBlank()) {
-                sql.append(" AND iso_country = ?");
-            }
-            if (region != null && !region.isBlank()) {
-                sql.append(" AND iso_region = ?");
-            }
-            if (scheduled != null) {
-                sql.append(" AND scheduled_service = ?");
-            }
-    
-            // Tri
-            String validSorts = "name,ident,type,municipality,elevation_ft,continent";
-            if (validSorts.contains(sortBy)) {
-                sql.append(" ORDER BY ").append(sortBy);
-            } else {
-                sql.append(" ORDER BY name");
-            }
-    
-            sql.append(" LIMIT ? OFFSET ?");
-    
+            
+            // WHERE clause parameters
+            if (type != null && !type.isBlank()) sql.append(" AND a.type = CAST(? AS airport_type_enum)");
+            if (continent != null && !continent.isBlank()) sql.append(" AND a.continent = CAST(? AS continent_enum)");
+            if (country != null && !country.isBlank()) sql.append(" AND a.iso_country = ?");
+            if (region != null && !region.isBlank()) sql.append(" AND a.iso_region = ?");
+            if (scheduled != null) sql.append(" AND a.scheduled_service = ?");
+            if (minElevation != null) sql.append(" AND a.elevation_ft >= ?");
+            if (maxElevation != null) sql.append(" AND a.elevation_ft <= ?");
+            
+            sql.append(" GROUP BY a.id ");
+            sql.append(" HAVING 1=1");
+            
+            if (minRunways != null) sql.append(" AND COUNT(DISTINCT rw.id) >= ?");
+            if (maxRunways != null) sql.append(" AND COUNT(DISTINCT rw.id) <= ?");
+            if (minRunwayLength != null) sql.append(" AND MAX(rw.length_ft) >= ?");
+            if (maxRunwayLength != null) sql.append(" AND MAX(rw.length_ft) <= ?");
+            if (minDestinations != null) sql.append(" AND COUNT(DISTINCT rt.id) >= ?");
+            if (maxDestinations != null) sql.append(" AND COUNT(DISTINCT rt.id) <= ?");
+            
+            // Compte final
+            sql = new StringBuilder("SELECT COUNT(*) FROM (" + sql.toString() + ") as filtered_airports");
+            
             try (Connection conn = DatabaseConfig.getConnection();
-                 PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
-    
+                PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
+                
                 int paramIndex = 1;
+                
+                // WHERE clause parameters
                 if (type != null && !type.isBlank()) stmt.setString(paramIndex++, type);
                 if (continent != null && !continent.isBlank()) stmt.setString(paramIndex++, continent);
                 if (country != null && !country.isBlank()) stmt.setString(paramIndex++, country);
                 if (region != null && !region.isBlank()) stmt.setString(paramIndex++, region);
                 if (scheduled != null) stmt.setBoolean(paramIndex++, scheduled);
-                stmt.setInt(paramIndex++, limit);
-                stmt.setInt(paramIndex++, offset);
-    
+                if (minElevation != null) stmt.setInt(paramIndex++, minElevation);
+                if (maxElevation != null) stmt.setInt(paramIndex++, maxElevation);
+                
+                // HAVING clause parameters
+                if (minRunways != null) stmt.setInt(paramIndex++, minRunways);
+                if (maxRunways != null) stmt.setInt(paramIndex++, maxRunways);
+                if (minRunwayLength != null) stmt.setInt(paramIndex++, minRunwayLength);
+                if (maxRunwayLength != null) stmt.setInt(paramIndex++, maxRunwayLength);
+                if (minDestinations != null) stmt.setInt(paramIndex++, minDestinations);
+                if (maxDestinations != null) stmt.setInt(paramIndex++, maxDestinations);
+                
                 ResultSet rs = stmt.executeQuery();
-                while (rs.next()) {
-                    airports.add(mapAirport(rs));
+                if (rs.next()) {
+                    return rs.getInt(1);
                 }
-    
+                return 0;
+                
             } catch (SQLException e) {
-                log.error("Error finding airports", e);
+                log.error("Error counting airports", e);
                 throw new RuntimeException(e);
             }
-    
-            return airports;
         }
         public List<Airport> searchAirports(String query, int limit) {
             List<Airport> airports = new ArrayList<>();
@@ -121,6 +258,9 @@ public class AirportRepository {
     
             return (airports);
         }
+
+        
+        
         public Airport findByIdent(String ident) {
             String sql = 
                 "SELECT id, ident, iata_code, icao_code, type, name, municipality, " +
@@ -198,38 +338,7 @@ public class AirportRepository {
         /**
          * Compte le nombre total d'aéroports avec filtres
          */
-        public int countAirports(String type, String continent, String country, 
-                                 String region, Boolean scheduled) {
-            StringBuilder sql = new StringBuilder("SELECT COUNT(*) FROM airports WHERE 1=1");
 
-            if (type != null && !type.isBlank()) sql.append(" AND type = ?");
-            if (continent != null && !continent.isBlank()) sql.append(" AND continent = CAST(? continent_enum)");
-            if (country != null && !country.isBlank()) sql.append(" AND iso_country = ?");
-            if (region != null && !region.isBlank()) sql.append(" AND iso_region = ?");
-            if (scheduled != null) sql.append(" AND scheduled_service = ?");
-
-            try (Connection conn = DatabaseConfig.getConnection();
-                 PreparedStatement stmt = conn.prepareStatement(sql.toString())) {
-
-                int paramIndex = 1;
-                if (type != null && !type.isBlank()) stmt.setString(paramIndex++, type);
-                if (continent != null && !continent.isBlank()) stmt.setString(paramIndex++, continent);
-                if (country != null && !country.isBlank()) stmt.setString(paramIndex++, country);
-                if (region != null && !region.isBlank()) stmt.setString(paramIndex++, region);
-                if (scheduled != null) stmt.setBoolean(paramIndex++, scheduled);
-
-                ResultSet rs = stmt.executeQuery();
-                if (rs.next()) {
-                    return rs.getInt(1);
-                }
-
-            } catch (SQLException e) {
-                log.error("Error counting airports", e);
-                throw new RuntimeException(e);
-            }
-
-            return 0;
-        }
 
     public List<Map<String, Object>> findForMap(
             List<String> types, String country, Boolean scheduled,
@@ -490,28 +599,49 @@ public class AirportRepository {
                 return 0;
             }
 
-    private Airport mapAirport(ResultSet rs) throws SQLException {
-            Airport airport = new Airport();
-            airport.setId(rs.getInt("id"));
-            airport.setIdent(rs.getString("ident"));
-            airport.setIataCode(rs.getString("iata_code"));
-            airport.setIcaoCode(rs.getString("icao_code"));
-            airport.setType(rs.getString("type"));
-            airport.setName(rs.getString("name"));
-            airport.setMunicipality(rs.getString("municipality"));
-            airport.setLatitudeDeg(rs.getBigDecimal("latitude_deg"));
-            airport.setLongitudeDeg(rs.getBigDecimal("longitude_deg"));
-            airport.setElevationFt((Integer) rs.getObject("elevation_ft"));
-            airport.setContinent(rs.getString("continent"));
-            airport.setIsoCountry(rs.getString("iso_country"));
-            airport.setIsoRegion(rs.getString("iso_region"));
-            airport.setScheduledService(rs.getBoolean("scheduled_service"));
-            airport.setTzDatabase(rs.getString("tz_database"));
-            airport.setHomeLink(rs.getString("home_link"));
-            airport.setWikipediaLink(rs.getString("wikipedia_link"));
-            airport.setKeywords(rs.getString("keywords"));
-            return airport;
-        }
+            private Airport mapAirport(ResultSet rs) throws SQLException {
+                Airport airport = new Airport();
+                airport.setId(rs.getInt("id"));
+                airport.setIdent(rs.getString("ident"));
+                airport.setIataCode(rs.getString("iata_code"));
+                airport.setIcaoCode(rs.getString("icao_code"));
+                airport.setType(rs.getString("type"));
+                airport.setName(rs.getString("name"));
+                airport.setMunicipality(rs.getString("municipality"));
+                airport.setLatitudeDeg(rs.getBigDecimal("latitude_deg"));
+                airport.setLongitudeDeg(rs.getBigDecimal("longitude_deg"));
+                airport.setElevationFt(rs.getInt("elevation_ft"));
+                airport.setContinent(rs.getString("continent"));
+                airport.setIsoCountry(rs.getString("iso_country"));
+                airport.setIsoRegion(rs.getString("iso_region"));
+                airport.setScheduledService(rs.getBoolean("scheduled_service"));
+                airport.setTzDatabase(rs.getString("tz_database"));
+                airport.setHomeLink(rs.getString("home_link"));
+                airport.setWikipediaLink(rs.getString("wikipedia_link"));
+                airport.setKeywords(rs.getString("keywords"));
+                
+                // Nouveaux champs
+                if (columnExists(rs, "runway_count")) {
+                    airport.setRunwayCount(rs.getInt("runway_count"));
+                }
+                if (columnExists(rs, "longest_runway_length")) {
+                    airport.setLongestRunwayLength(rs.getInt("longest_runway_length"));
+                }
+                if (columnExists(rs, "destination_count")) {
+                    airport.setDestinationCount(rs.getInt("destination_count"));
+                }
+                
+                return airport;
+            }
+            
+            private boolean columnExists(ResultSet rs, String columnName) {
+                try {
+                    rs.findColumn(columnName);
+                    return true;
+                } catch (SQLException e) {
+                    return false;
+                }
+            }
 
     public List<Map<String, Object>> findByRegion(String regionCode, int limit) throws SQLException {
     String sql = 
@@ -586,34 +716,62 @@ public class AirportRepository {
     }
 
     public Map<String, Object> getRegionAirportStats(String regionCode) throws SQLException {
-        String sql = 
-            "SELECT " +
-            "  COUNT(*) as total, " +
-            "  COUNT(*) FILTER (WHERE scheduled_service = true) as scheduled, " +
-            "  COUNT(*) FILTER (WHERE type = 'large_airport') as large, " +
-            "  COUNT(*) FILTER (WHERE type = 'medium_airport') as medium, " +
-            "  COUNT(*) FILTER (WHERE type = 'small_airport') as small " +
-            "FROM airports WHERE iso_region = ?";
+            String sql = 
+                "SELECT " +
+                "  COUNT(*) as total, " +
+                "  COUNT(*) FILTER (WHERE scheduled_service = true) as scheduled, " +
+                "  COUNT(*) FILTER (WHERE type = 'large_airport') as large, " +
+                "  COUNT(*) FILTER (WHERE type = 'medium_airport') as medium, " +
+                "  COUNT(*) FILTER (WHERE type = 'small_airport') as small " +
+                "FROM airports WHERE iso_region = ?";
+            
+            Map<String, Object> stats = new LinkedHashMap<>();
+            
+            try (Connection conn = DatabaseConfig.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(sql)) {
+                
+                stmt.setString(1, regionCode);
+                ResultSet rs = stmt.executeQuery();
+                
+                if (rs.next()) {
+                    stats.put("total", rs.getInt("total"));
+                    stats.put("scheduled", rs.getInt("scheduled"));
+                    stats.put("large", rs.getInt("large"));
+                    stats.put("medium", rs.getInt("medium"));
+                    stats.put("small", rs.getInt("small"));
+                }
+            }
+            
+            return stats;
+        }
+
+
+        public Airport findById(Integer id) {
+        if (id == null) return null;
         
-        Map<String, Object> stats = new LinkedHashMap<>();
+        String sql = 
+            "SELECT id, ident, iata_code, icao_code, type, name, municipality, " +
+            "latitude_deg, longitude_deg, elevation_ft, continent, iso_country, " +
+            "iso_region, scheduled_service, tz_database, home_link, wikipedia_link, keywords " +
+            "FROM airports WHERE id = ?";
         
         try (Connection conn = DatabaseConfig.getConnection();
             PreparedStatement stmt = conn.prepareStatement(sql)) {
             
-            stmt.setString(1, regionCode);
-            ResultSet rs = stmt.executeQuery();
+            stmt.setInt(1, id);
             
+            ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
-                stats.put("total", rs.getInt("total"));
-                stats.put("scheduled", rs.getInt("scheduled"));
-                stats.put("large", rs.getInt("large"));
-                stats.put("medium", rs.getInt("medium"));
-                stats.put("small", rs.getInt("small"));
+                return mapAirport(rs);
             }
+            
+        } catch (SQLException e) {
+            log.error("Error finding airport by id", e);
+            throw new RuntimeException(e);
         }
         
-        return stats;
+        return null;
     }
-
+   
 
 }

@@ -637,7 +637,7 @@ const loadWaypoints = useCallback(async (bounds: MapBounds) => {
       {/* Route Banner */}
       {routeLineData && (
         <div className="route-info-banner">
-          <span>✈️ Route: <strong>{routeLineData.source.code}</strong> → <strong>{routeLineData.destination.code}</strong></span>
+          <span>Route: <strong>{routeLineData.source.code}</strong> → <strong>{routeLineData.destination.code}</strong></span>
           <button onClick={() => setRouteLineData(null)} className="close-route-btn">✕ Close</button>
         </div>
       )}

@@ -7,7 +7,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.*;
 
-
 public class RouteService {
     private static final Logger log = LoggerFactory.getLogger(RouteService.class);
     private final RouteRepository repository = new RouteRepository();
@@ -123,84 +122,93 @@ public class RouteService {
     }
 
     /**
-     * Calcule le plus court chemin (Dijkstra simplifié)
-     * Utilise le nombre d'escales comme métrique
+     * NOUVELLE VERSION: Trouve le plus court chemin avec Dijkstra
+     * Utilise la distance géographique comme métrique
      */
-    public Map<String, Object> findShortestPath(String from, String to) {
-        log.info("Finding shortest path from {} to {}", from, to);
-
-        var originAirport = airportRepository.findByIdent(from);
-        var destAirport = airportRepository.findByIdent(to);
-
-        if (originAirport == null || destAirport == null) {
+    public Map<String, Object> findShortestPath(String fromIdent, String toIdent) {
+        log.info("Finding shortest path (distance-based) from {} to {}", fromIdent, toIdent);
+        
+        // 1. Récupérer les aéroports de départ et d'arrivée
+        var fromAirport = airportRepository.findByIdent(fromIdent);
+        var toAirport = airportRepository.findByIdent(toIdent);
+        
+        if (fromAirport == null || toAirport == null) {
+            log.error("Airport not found: from={}, to={}", fromIdent, toIdent);
             return null;
         }
 
-        // Dijkstra avec nombre d'escales comme distance
-        Map<Integer, Integer> distances = new HashMap<>();
-        Map<Integer, Integer> previous = new HashMap<>();
-        PriorityQueue<DijkstraNode> pq = new PriorityQueue<>(
-            Comparator.comparingInt(n -> n.distance)
-        );
-
-        distances.put(originAirport.getId(), 0);
-        pq.add(new DijkstraNode(originAirport.getId(), 0));
-
-        Set<Integer> visited = new HashSet<>();
-
-        while (!pq.isEmpty()) {
-            DijkstraNode current = pq.poll();
-
-            if (current.airportId.equals(destAirport.getId())) {
-                break;
-            }
-
-            if (visited.contains(current.airportId)) {
+        if (fromAirport.getId() == null || toAirport.getId() == null) {
+            log.error("Airport ID is null: from={}, to={}", fromAirport.getId(), toAirport.getId());
+            return null;
+        }
+        
+        log.info("Source airport: {} (ID={})", fromAirport.getName(), fromAirport.getId());
+        log.info("Destination airport: {} (ID={})", toAirport.getName(), toAirport.getId());
+        
+        // 2. Construire le graphe des routes
+        Map<Integer, List<RouteEdge>> graph = buildRouteGraph();
+        log.info("Graph built with {} nodes", graph.size());
+        
+        // 3. Exécuter l'algorithme de Dijkstra
+        PathResult path = dijkstra(graph, fromAirport.getId(), toAirport.getId());
+        
+        if (path == null || path.path.isEmpty()) {
+            log.warn("No path found between {} and {}", fromIdent, toIdent);
+            return null;
+        }
+        
+        log.info("Path found with {} stops", path.path.size() - 2);
+        
+        // 4. Construire la réponse avec les détails des aéroports
+        List<Map<String, Object>> pathNodes = new ArrayList<>();
+        double cumulativeDistance = 0;
+        
+        for (int i = 0; i < path.path.size(); i++) {
+            Integer airportId = path.path.get(i);
+            var airport = airportRepository.findById(airportId);
+            
+            if (airport == null) {
+                log.warn("Airport with ID {} not found in path", airportId);
                 continue;
             }
-            visited.add(current.airportId);
-
-            var nextRoutes = repository.findOutgoingRoutes(current.airportId, 1000);
             
-            for (var route : nextRoutes) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> dest = (Map<String, Object>) route.get("destination");
-                Integer nextAirportId = (Integer) dest.get("id");
-                
-                int newDistance = current.distance + 1;
-
-                if (newDistance < distances.getOrDefault(nextAirportId, Integer.MAX_VALUE)) {
-                    distances.put(nextAirportId, newDistance);
-                    previous.put(nextAirportId, current.airportId);
-                    pq.add(new DijkstraNode(nextAirportId, newDistance));
+            Map<String, Object> node = new HashMap<>();
+            Map<String, Object> airportInfo = new HashMap<>();
+            airportInfo.put("id", airport.getId());
+            airportInfo.put("ident", airport.getIdent());
+            airportInfo.put("name", airport.getName());
+            airportInfo.put("iataCode", airport.getIataCode());
+            airportInfo.put("municipality", airport.getMunicipality());
+            airportInfo.put("country", airport.getIsoCountry());
+            airportInfo.put("latitude", airport.getLatitudeDeg().doubleValue());
+            airportInfo.put("longitude", airport.getLongitudeDeg().doubleValue());
+            
+            node.put("airport", airportInfo);
+            
+            // Calculer la distance depuis le précédent
+            double segmentDistance = 0;
+            if (i > 0) {
+                var prevAirport = airportRepository.findById(path.path.get(i - 1));
+                if (prevAirport != null) {
+                    segmentDistance = calculateDistance(
+                        prevAirport.getLatitudeDeg().doubleValue(),
+                        prevAirport.getLongitudeDeg().doubleValue(),
+                        airport.getLatitudeDeg().doubleValue(),
+                        airport.getLongitudeDeg().doubleValue()
+                    );
+                    cumulativeDistance += segmentDistance;
                 }
             }
+            
+            node.put("distance", segmentDistance);
+            pathNodes.add(node);
         }
-
-        // Reconstruire le chemin
-        if (!distances.containsKey(destAirport.getId())) {
-            return null;
-        }
-
-        List<Integer> path = new ArrayList<>();
-        Integer current = destAirport.getId();
-        while (current != null) {
-            path.add(0, current);
-            current = previous.get(current);
-        }
-
+        
         Map<String, Object> response = new HashMap<>();
-        response.put("origin", Map.of(
-            "ident", originAirport.getIdent(),
-            "name", originAirport.getName()
-        ));
-        response.put("destination", Map.of(
-            "ident", destAirport.getIdent(),
-            "name", destAirport.getName()
-        ));
-        response.put("stops", distances.get(destAirport.getId()));
-        response.put("pathIds", path);
-
+        response.put("path", pathNodes);
+        response.put("totalDistance", cumulativeDistance);
+        response.put("stops", path.path.size() - 2);
+        
         return response;
     }
 
@@ -274,7 +282,128 @@ public class RouteService {
         return response;
     }
 
-    // Classes internes pour BFS et Dijkstra
+    // ========================================================================
+    // MÉTHODES PRIVÉES POUR L'ALGORITHME DE DIJKSTRA
+    // ========================================================================
+
+    /**
+     * Construit le graphe des routes depuis la base de données
+     */
+    private Map<Integer, List<RouteEdge>> buildRouteGraph() {
+        Map<Integer, List<RouteEdge>> graph = new HashMap<>();
+        
+        var allRoutes = repository.findAllForGraph();
+        log.info("Processing {} routes for graph", allRoutes.size());
+        
+        for (var route : allRoutes) {
+            Integer sourceId = route.get("source_id");
+            Integer destId = route.get("dest_id");
+            
+            if (sourceId == null || destId == null) continue;
+            
+            // Récupérer les coordonnées pour calculer la distance
+            var sourceAirport = airportRepository.findById(sourceId);
+            var destAirport = airportRepository.findById(destId);
+            
+            if (sourceAirport == null || destAirport == null) continue;
+            if (sourceAirport.getLatitudeDeg() == null || sourceAirport.getLongitudeDeg() == null) continue;
+            if (destAirport.getLatitudeDeg() == null || destAirport.getLongitudeDeg() == null) continue;
+            
+            double distance = calculateDistance(
+                sourceAirport.getLatitudeDeg().doubleValue(),
+                sourceAirport.getLongitudeDeg().doubleValue(),
+                destAirport.getLatitudeDeg().doubleValue(),
+                destAirport.getLongitudeDeg().doubleValue()
+            );
+            
+            graph.computeIfAbsent(sourceId, k -> new ArrayList<>())
+                 .add(new RouteEdge(destId, distance));
+        }
+        
+        return graph;
+    }
+
+    /**
+     * Algorithme de Dijkstra pour trouver le plus court chemin
+     */
+    private PathResult dijkstra(Map<Integer, List<RouteEdge>> graph, Integer start, Integer end) {
+        Map<Integer, Double> distances = new HashMap<>();
+        Map<Integer, Integer> previous = new HashMap<>();
+        PriorityQueue<DijkstraNodeDistance> queue = new PriorityQueue<>(
+            Comparator.comparingDouble(n -> n.distance)
+        );
+        Set<Integer> visited = new HashSet<>();
+        
+        distances.put(start, 0.0);
+        queue.add(new DijkstraNodeDistance(start, 0.0));
+        
+        while (!queue.isEmpty()) {
+            DijkstraNodeDistance current = queue.poll();
+            
+            if (current.airportId == null) {
+                log.warn("Null airport ID in queue");
+                continue;
+            }
+            
+            if (visited.contains(current.airportId)) {
+                continue;
+            }
+            
+            visited.add(current.airportId);
+            
+            if (current.airportId.equals(end)) {
+                // Reconstruire le chemin
+                List<Integer> path = new ArrayList<>();
+                Integer at = end;
+                while (at != null) {
+                    path.add(0, at);
+                    at = previous.get(at);
+                }
+                return new PathResult(path, distances.get(end));
+            }
+            
+            List<RouteEdge> neighbors = graph.get(current.airportId);
+            if (neighbors == null) continue;
+            
+            for (RouteEdge edge : neighbors) {
+                if (edge.toAirportId == null) continue;
+                if (visited.contains(edge.toAirportId)) continue;
+                
+                double newDist = distances.get(current.airportId) + edge.distance;
+                
+                if (newDist < distances.getOrDefault(edge.toAirportId, Double.MAX_VALUE)) {
+                    distances.put(edge.toAirportId, newDist);
+                    previous.put(edge.toAirportId, current.airportId);
+                    queue.add(new DijkstraNodeDistance(edge.toAirportId, newDist));
+                }
+            }
+        }
+        
+        return null; // Pas de chemin trouvé
+    }
+
+    /**
+     * Calcule la distance entre deux points géographiques (formule Haversine)
+     */
+    private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
+        final double R = 6371; // Rayon de la Terre en km
+        
+        double dLat = Math.toRadians(lat2 - lat1);
+        double dLon = Math.toRadians(lon2 - lon1);
+        
+        double a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                   Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2)) *
+                   Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        
+        return R * c;
+    }
+
+    // ========================================================================
+    // CLASSES INTERNES
+    // ========================================================================
+
     private static class PathNode {
         Integer airportId;
         List<Map<String, Object>> path;
@@ -294,6 +423,36 @@ public class RouteService {
         DijkstraNode(Integer airportId, int distance) {
             this.airportId = airportId;
             this.distance = distance;
+        }
+    }
+
+    private static class DijkstraNodeDistance {
+        Integer airportId;
+        Double distance;
+        
+        DijkstraNodeDistance(Integer airportId, Double distance) {
+            this.airportId = airportId;
+            this.distance = distance;
+        }
+    }
+
+    private static class RouteEdge {
+        Integer toAirportId;
+        Double distance;
+        
+        RouteEdge(Integer toAirportId, Double distance) {
+            this.toAirportId = toAirportId;
+            this.distance = distance;
+        }
+    }
+
+    private static class PathResult {
+        List<Integer> path;
+        Double totalDistance;
+        
+        PathResult(List<Integer> path, Double totalDistance) {
+            this.path = path;
+            this.totalDistance = totalDistance;
         }
     }
 }

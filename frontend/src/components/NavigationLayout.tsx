@@ -1,7 +1,7 @@
 // src/components/NavigationLayout.tsx
 import React, { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Map, BarChart3, Search, Network, Menu, X, Plane } from 'lucide-react';
+import { Map, BarChart3, Search, Network, Menu, Plane } from 'lucide-react';
 import '../styles/NavigationLayout.css';
 
 interface NavigationLayoutProps {
@@ -16,7 +16,7 @@ interface NavItem {
 }
 
 export function NavigationLayout({ children }: NavigationLayoutProps) {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
 
   const navItems: NavItem[] = [
@@ -26,10 +26,27 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
     { path: '/graphs', label: 'Graph Theory', icon: Network, description: 'Route Optimization' }
   ];
 
-  const currentNavItem = navItems.find(item => item.path === location.pathname);
+  const handleOverlayClick = () => {
+    setSidebarOpen(false);
+  };
 
   return (
     <div className="nav-layout">
+      {/* Overlay */}
+      <div 
+        className={`nav-overlay ${sidebarOpen ? 'visible' : ''}`}
+        onClick={handleOverlayClick}
+      />
+
+      {/* Toggle Button - Fixed */}
+      <button
+        onClick={() => setSidebarOpen(!sidebarOpen)}
+        className="toggle-button"
+      >
+        <Menu size={22} />
+      </button>
+
+      {/* Sidebar Modal */}
       <aside className={`nav-sidebar ${sidebarOpen ? 'open' : 'closed'}`}>
         <div className="sidebar-header">
           <div className="sidebar-logo">
@@ -51,6 +68,7 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
                 key={item.path}
                 to={item.path}
                 className={`nav-item ${isActive ? 'active' : ''}`}
+                onClick={() => setSidebarOpen(false)}
               >
                 <Icon size={20} strokeWidth={2} />
                 <div className="nav-item-content">
@@ -63,20 +81,8 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
         </nav>
       </aside>
 
+      {/* Main Content - Full Screen */}
       <div className="nav-main">
-        <header className="nav-header">
-          <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="toggle-button"
-          >
-            {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
-
-          <div className="header-title">
-            {currentNavItem?.label || 'Aviation System'}
-          </div>
-        </header>
-
         <main className="nav-content">
           {children}
         </main>
