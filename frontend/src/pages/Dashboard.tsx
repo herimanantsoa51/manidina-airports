@@ -351,6 +351,39 @@ export function Dashboard() {
         <section className="dashboard-section">
           <div className="dashboard-section-heading">
             <div>
+              <p className="dashboard-kicker"><Sparkles size={16} /> Airline reputation Madagascar</p>
+              <h2>Passenger signals, grouped by airline and flight</h2>
+            </div>
+            <span>Prototype sample · checked 5 December 2026 · not a statistical ranking</span>
+          </div>
+          <div className="dataset-grid">
+            <article className="dataset-card"><strong>2.5/5</strong><span>Air Madagascar · 444 Tripadvisor reviews</span></article>
+            <article className="dataset-card"><strong>MD325</strong><span>Nosy Be to Antananarivo delay signal · 7 Nov 2026</span></article>
+            <article className="dataset-card"><strong>60+</strong><span>Air Austral passengers reported blocked in Toamasina · Nov 2026</span></article>
+            <article className="dataset-card"><strong>4</strong><span>Airlines in this first Madagascar sample</span></article>
+          </div>
+          <div className="dashboard-rank-list" style={{ marginTop: 18 }}>
+            {[
+              ['Air Madagascar', 'Delay, no information, price and baggage themes. Company reported 80 percent on time in 2025, passenger reviews remain much more negative.', 'Mixed facts'],
+              ['Air Austral / EWA Air', 'Toamasina to Reunion cancellations and poor communication dominated the November 2026 social sample.', 'Negative signal'],
+              ['Ethiopian Airlines', 'One detailed Madagascar trip complaint about denied boarding and late communication. Single signal, needs corroboration.', 'Watch'],
+              ['Kenya Airways', 'Recent global reviews focus on baggage, delays and refunds. Madagascar specific volume is still too small.', 'Low sample'],
+            ].map(([name, text, badge], index) => (
+              <div key={name}>
+                <span>{index + 1}</span>
+                <div><strong>{name}</strong><small>{text}</small></div>
+                <b>{badge}</b>
+              </div>
+            ))}
+          </div>
+          <p className="dashboard-note">
+            Method: group public reviews and social posts by airline, route, flight number and period, classify delay, cancellation, baggage, service and refund themes, then cross check with observed flight status, weather and NOTAM. Scores are shown only with sample size and confidence.
+          </p>
+        </section>
+
+        <section className="dashboard-section">
+          <div className="dashboard-section-heading">
+            <div>
               <p className="dashboard-kicker"><Database size={16} /> Complete inventory</p>
               <h2>Every dataset, in one place</h2>
             </div>
