@@ -15,7 +15,7 @@ interface NavItem {
   description: string;
 }
 
-const WELCOME_SEEN_KEY = 'manidina_aviation_welcome_seen_v3';
+const WELCOME_SEEN_KEY = 'manidina_aviation_welcome_seen_v4';
 
 export function NavigationLayout({ children }: NavigationLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -155,10 +155,10 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
             <div className="welcome-eyebrow"><Plane size={18} /> Welcome to</div>
             <h1 id="welcome-title">Manidina Aviation</h1>
             <p className="welcome-lead">
-              A global aviation dataset brought together on one interactive map:
-              410,526 aviation records covering airports, air routes, airlines, runways,
-              frequencies, navigation aids, waypoints and aircraft across 250 countries
-              and 7 continents.
+              A global aviation dataset merged from multiple open sources, including
+              Kaggle files, OurAirports and OpenFlights: 410,526 aviation records covering
+              airports, air routes, airlines, runways, frequencies, navigation aids,
+              waypoints and aircraft across 250 countries and 7 continents.
             </p>
             <div className="welcome-stats">
               <div><strong>84,014</strong><span>airports</span></div>

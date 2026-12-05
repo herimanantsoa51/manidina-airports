@@ -206,6 +206,11 @@ public class App {
                     get("hubs", WeatherController::getHubWeather);
                 });
 
+                // LIVE ADS-B TRAFFIC, NO API KEY
+                path("traffic", () -> {
+                    get("hubs", LiveTrafficController::getHubTraffic);
+                });
+
                 // HEALTH CHECK
                 get("health", ctx -> ctx.json(Map.of(
                     "status", "ok",

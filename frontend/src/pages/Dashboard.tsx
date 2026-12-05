@@ -70,6 +70,12 @@ const datasetLabels: Array<[string, string]> = [
 
 const dataSources = [
   {
+    name: 'Kaggle datasets',
+    status: 'Merged into dataset',
+    text: 'We search Kaggle files for aviation datasets and merge useful records with the other sources below.',
+    href: 'https://www.kaggle.com/datasets?search=aviation',
+  },
+  {
     name: 'OurAirports and OpenFlights',
     status: 'Connected',
     text: 'Airports, runways, frequencies, navigation aids, airlines and routes already powering Manidina Aviation.',
@@ -77,33 +83,39 @@ const dataSources = [
   },
   {
     name: 'NOAA Aviation Weather Center',
-    status: 'Live now',
-    text: 'METAR weather for Antananarivo, Doha, Paris, London, Dubai and New York, refreshed through our server.',
+    status: 'Live now, no key',
+    text: 'METAR and TAF weather for Antananarivo, Doha, Paris, London, Dubai and New York, refreshed through our server.',
     href: 'https://aviationweather.gov/data/api/',
   },
   {
+    name: 'adsb.lol',
+    status: 'Live now, no key',
+    text: 'Live ADS-B aircraft around Antananarivo, Doha, Paris and Johannesburg, with callsign, type, altitude and speed.',
+    href: 'https://adsb.lol/',
+  },
+  {
+    name: 'OpenStreetMap',
+    status: 'Connected, no key',
+    text: 'Base map, coastlines, borders and place context for the aviation atlas.',
+    href: 'https://www.openstreetmap.org/',
+  },
+  {
     name: 'OpenSky Network',
-    status: 'Next candidate',
-    text: 'Live ADS-B aircraft positions, altitude, speed and callsigns. Free for research and non-commercial use.',
+    status: 'No key, rate limited',
+    text: 'Anonymous live ADS-B is available, but the shared limit was already exhausted when tested, so adsb.lol is used first.',
     href: 'https://opensky-network.org/',
   },
   {
-    name: 'OpenAIP',
-    status: 'Next candidate',
-    text: 'Airspaces, obstacles, reporting points and richer aeronautical layers. API key required, CC BY-NC data.',
-    href: 'https://www.openaip.net/docs',
-  },
-  {
     name: 'Wikidata',
-    status: 'Next candidate',
-    text: 'Airport opening years, namesakes, images and structured facts under CC0.',
+    status: 'No key, rate limited',
+    text: 'Airport opening years, namesakes, images and structured facts under CC0, to connect with careful caching.',
     href: 'https://www.wikidata.org/',
   },
   {
-    name: 'OpenStreetMap and Natural Earth',
-    status: 'Map context',
-    text: 'Base maps, coastlines, borders and place context for a richer aviation atlas.',
-    href: 'https://www.openstreetmap.org/',
+    name: 'OpenAIP',
+    status: 'API key required',
+    text: 'Airspaces, obstacles and reporting points. Not connected yet because it requires an API key.',
+    href: 'https://www.openaip.net/docs',
   },
 ];
 
@@ -141,6 +153,7 @@ function BarList({ items, valueKey, labelKey }: { items: AnyRecord[]; valueKey: 
 export function Dashboard() {
   const [dashboard, setDashboard] = useState<AnyRecord | null>(null);
   const [weather, setWeather] = useState<AnyRecord | null>(null);
+  const [traffic, setTraffic] = useState<AnyRecord | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -154,10 +167,15 @@ export function Dashboard() {
         if (!response.ok) throw new Error('Weather unavailable');
         return response.json();
       }),
-    ]).then(([statsResult, weatherResult]) => {
+      fetch(`${API_BASE_URL}/traffic/hubs`).then((response) => {
+        if (!response.ok) throw new Error('Live traffic unavailable');
+        return response.json();
+      }),
+    ]).then(([statsResult, weatherResult, trafficResult]) => {
       if (cancelled) return;
       if (statsResult.status === 'fulfilled') setDashboard(statsResult.value);
       if (weatherResult.status === 'fulfilled') setWeather(weatherResult.value);
+      if (trafficResult.status === 'fulfilled') setTraffic(trafficResult.value);
       setLoading(false);
     });
     return () => {
@@ -174,6 +192,7 @@ export function Dashboard() {
   const topRoutes = dashboard?.topRoutes ?? [];
   const connectivity = dashboard?.connectivity ?? {};
   const hubs = weather?.hubs ?? [];
+  const trafficAreas = traffic?.areas ?? [];
 
   const heroStats = useMemo(
     () => [
@@ -194,6 +213,7 @@ export function Dashboard() {
           <p>
             Explore airports, routes, airlines, runways, frequencies, navigation aids,
             waypoints and aircraft across {formatNumber(dataset.countries)} countries and {formatNumber(overview.continents)} continents.
+            The dataset is merged from multiple open sources, including Kaggle files, OurAirports and OpenFlights.
           </p>
           <div className="dashboard-hero-actions">
             <Link className="dashboard-primary-action" to="/">
@@ -244,11 +264,53 @@ export function Dashboard() {
                   <p><Wind size={15} /> Wind {hub.windDirection ?? '–'}° at {hub.windSpeedKt ?? '–'} kt</p>
                   <p>Visibility {hub.visibility ?? '–'} · QNH {hub.altimeterHpa ?? '–'} hPa</p>
                   <code>{hub.rawMetar ?? 'METAR unavailable'}</code>
+                  {hub.rawTaf && (
+                    <details className="weather-taf">
+                      <summary>TAF forecast</summary>
+                      <code>{hub.rawTaf}</code>
+                    </details>
+                  )}
                 </article>
               ))}
             </div>
           ) : (
             <div className="dashboard-empty">Live weather is temporarily unavailable. The dataset below remains available.</div>
+          )}
+        </section>
+
+        <section className="dashboard-section">
+          <div className="dashboard-section-heading">
+            <div>
+              <p className="dashboard-kicker"><Plane size={16} /> Live ADS-B traffic</p>
+              <h2>Aircraft around major areas</h2>
+            </div>
+            <span>Source: adsb.lol · 250 NM radius · no API key</span>
+          </div>
+          {trafficAreas.length > 0 ? (
+            <div className="traffic-grid">
+              {trafficAreas.map((area: AnyRecord) => (
+                <article className="traffic-card" key={area.code}>
+                  <div className="traffic-card-top">
+                    <div>
+                      <strong>{area.label}</strong>
+                      <span>Live aircraft detected</span>
+                    </div>
+                    <b>{formatNumber(area.total)}</b>
+                  </div>
+                  <div className="traffic-flights">
+                    {(area.flights ?? []).map((flight: AnyRecord, index: number) => (
+                      <div key={`${area.code}-${flight.callsign || flight.registration || index}`}>
+                        <strong>{flight.callsign || flight.registration || 'Unknown flight'}</strong>
+                        <span>{flight.aircraftType || 'Aircraft'} · {formatNumber(flight.altitudeFt)} ft · {formatNumber(flight.groundSpeedKt)} kt</span>
+                      </div>
+                    ))}
+                    {(area.flights ?? []).length === 0 && <p>No aircraft detected in this area right now.</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="dashboard-empty">Live traffic is temporarily unavailable.</div>
           )}
         </section>
 

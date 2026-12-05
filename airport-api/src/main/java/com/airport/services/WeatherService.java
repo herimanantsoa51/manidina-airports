@@ -62,6 +62,27 @@ public class WeatherService {
                     throw new IllegalStateException("Aviation Weather Center returned " + response.statusCode());
                 }
                 JsonNode root = mapper.readTree(response.body());
+                Map<String, JsonNode> tafByIcao = new HashMap<>();
+                try {
+                    URI tafUri = URI.create("https://aviationweather.gov/api/data/taf?ids=" + ids + "&format=json");
+                    HttpRequest tafRequest = HttpRequest.newBuilder(tafUri)
+                        .timeout(Duration.ofSeconds(10))
+                        .header("Accept", "application/json")
+                        .header("User-Agent", "Manidina-Aviation/1.0")
+                        .GET()
+                        .build();
+                    HttpResponse<String> tafResponse = client.send(tafRequest, HttpResponse.BodyHandlers.ofString());
+                    if (tafResponse.statusCode() == 200) {
+                        JsonNode tafRoot = mapper.readTree(tafResponse.body());
+                        if (tafRoot.isArray()) {
+                            for (JsonNode item : tafRoot) {
+                                tafByIcao.put(item.path("icaoId").asText(), item);
+                            }
+                        }
+                    }
+                } catch (Exception tafError) {
+                    log.warn("Unable to refresh hub TAF: {}", tafError.getMessage());
+                }
                 Map<String, JsonNode> byIcao = new HashMap<>();
                 if (root.isArray()) {
                     for (JsonNode item : root) {
@@ -87,6 +108,8 @@ public class WeatherService {
                         weather.put("cover", textOrNull(item, "cover"));
                         weather.put("rawMetar", textOrNull(item, "rawOb"));
                         weather.put("reportTime", textOrNull(item, "reportTime"));
+                        JsonNode taf = tafByIcao.get(hub.icao());
+                        weather.put("rawTaf", taf == null ? null : textOrNull(taf, "rawTAF"));
                     }
                     hubs.add(weather);
                 }
