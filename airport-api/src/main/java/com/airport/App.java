@@ -202,7 +202,7 @@ public class App {
             String staticDir = System.getenv().getOrDefault("STATIC_DIR", "/app/public");
             Path index = Path.of(staticDir, "index.html");
             if (!ctx.path().startsWith("/api/") && Files.isRegularFile(index)) {
-                ctx.contentType("text/html").result(Files.readString(index));
+                ctx.status(200).contentType("text/html").result(Files.readString(index));
             } else {
                 ctx.status(404).json(Map.of("error", "Not found"));
             }
