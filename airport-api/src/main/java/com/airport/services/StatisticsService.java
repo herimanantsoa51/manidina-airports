@@ -9,6 +9,8 @@ import java.util.*;
 
 public class StatisticsService {
     private static final Logger log = LoggerFactory.getLogger(StatisticsService.class);
+    private static volatile Map<String, Object> cachedDashboard;
+    private static volatile long cachedDashboardAt;
 
     /**
      * Statistiques globales du système
@@ -31,7 +33,12 @@ public class StatisticsService {
                 (SELECT COUNT(*) FROM routes WHERE stops = 0) as direct_routes,
                 (SELECT COUNT(*) FROM runways) as total_runways,
                 (SELECT COUNT(*) FROM airport_frequencies) as total_frequencies,
-                (SELECT COUNT(*) FROM navaids) as total_navaids
+                (SELECT COUNT(*) FROM navaids) as total_navaids,
+                (SELECT COUNT(*) FROM waypoints) as total_waypoints,
+                (SELECT COUNT(*) FROM aircraft) as total_aircraft,
+                (SELECT COUNT(*) FROM airport_comments) as total_comments,
+                (SELECT COUNT(*) FROM route_aircraft) as total_route_aircraft,
+                (SELECT COUNT(DISTINCT continent) FROM airports WHERE continent IS NOT NULL) as total_continents
             """;
 
         try (Connection conn = DatabaseConfig.getConnection();
@@ -60,8 +67,28 @@ public class StatisticsService {
                 stats.put("infrastructure", Map.of(
                     "runways", rs.getInt("total_runways"),
                     "frequencies", rs.getInt("total_frequencies"),
-                    "navaids", rs.getInt("total_navaids")
+                    "navaids", rs.getInt("total_navaids"),
+                    "waypoints", rs.getInt("total_waypoints"),
+                    "aircraft", rs.getInt("total_aircraft"),
+                    "comments", rs.getInt("total_comments"),
+                    "routeAircraftLinks", rs.getInt("total_route_aircraft")
                 ));
+                Map<String, Object> dataset = new LinkedHashMap<>();
+                dataset.put("airports", rs.getInt("total_airports"));
+                dataset.put("routes", rs.getInt("total_routes"));
+                dataset.put("airlines", rs.getInt("total_airlines"));
+                dataset.put("waypoints", rs.getInt("total_waypoints"));
+                dataset.put("navigationAids", rs.getInt("total_navaids"));
+                dataset.put("frequencies", rs.getInt("total_frequencies"));
+                dataset.put("runways", rs.getInt("total_runways"));
+                dataset.put("aircraftTypes", rs.getInt("total_aircraft"));
+                dataset.put("countries", rs.getInt("total_countries"));
+                dataset.put("regions", rs.getInt("total_regions"));
+                dataset.put("airportComments", rs.getInt("total_comments"));
+                dataset.put("routeAircraftLinks", rs.getInt("total_route_aircraft"));
+                stats.put("dataset", dataset);
+                stats.put("totalRecords", dataset.values().stream().mapToInt(v -> ((Number) v).intValue()).sum());
+                stats.put("continents", rs.getInt("total_continents"));
             }
 
         } catch (SQLException e) {
@@ -69,7 +96,49 @@ public class StatisticsService {
             throw new RuntimeException(e);
         }
 
+        List<Map<String, Object>> airportTypes = new ArrayList<>();
+        String typeSql = "SELECT type::text AS type, COUNT(*) AS count FROM airports GROUP BY type ORDER BY count DESC";
+        try (Connection conn = DatabaseConfig.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(typeSql)) {
+            while (rs.next()) {
+                airportTypes.add(Map.of(
+                    "type", rs.getString("type"),
+                    "count", rs.getInt("count")
+                ));
+            }
+        } catch (SQLException e) {
+            log.error("Error fetching airport type stats", e);
+            throw new RuntimeException(e);
+        }
+        stats.put("airportTypes", airportTypes);
         return stats;
+    }
+
+    public Map<String, Object> getDashboardStats() {
+        long now = System.currentTimeMillis();
+        Map<String, Object> cached = cachedDashboard;
+        if (cached != null && now - cachedDashboardAt < 15 * 60 * 1000L) {
+            return cached;
+        }
+        synchronized (StatisticsService.class) {
+            now = System.currentTimeMillis();
+            if (cachedDashboard != null && now - cachedDashboardAt < 15 * 60 * 1000L) {
+                return cachedDashboard;
+            }
+            Map<String, Object> dashboard = new LinkedHashMap<>();
+            dashboard.put("overview", getOverviewStats());
+            dashboard.put("continents", getStatsByContinent());
+            dashboard.put("countries", getStatsByCountry("airports", 10));
+            dashboard.put("airlines", getStatsByAirline(10));
+            dashboard.put("topAirports", getTopAirports("routes", 10));
+            dashboard.put("topRoutes", getTopRoutes(10));
+            dashboard.put("connectivity", getConnectivityStats());
+            dashboard.put("generatedAt", java.time.Instant.now().toString());
+            cachedDashboard = dashboard;
+            cachedDashboardAt = now;
+            return dashboard;
+        }
     }
 
     /**
@@ -347,18 +416,18 @@ public class StatisticsService {
             while (rs.next()) {
                 Map<String, Object> route = new HashMap<>();
                 route.put("rank", rank++);
-                route.put("source", Map.of(
-                    "ident", rs.getString("source_ident"),
-                    "iataCode", rs.getString("source_iata"),
-                    "name", rs.getString("source_name"),
-                    "country", rs.getString("source_country")
-                ));
-                route.put("destination", Map.of(
-                    "ident", rs.getString("dest_ident"),
-                    "iataCode", rs.getString("dest_iata"),
-                    "name", rs.getString("dest_name"),
-                    "country", rs.getString("dest_country")
-                ));
+                Map<String, Object> source = new HashMap<>();
+                source.put("ident", rs.getString("source_ident"));
+                source.put("iataCode", rs.getString("source_iata"));
+                source.put("name", rs.getString("source_name"));
+                source.put("country", rs.getString("source_country"));
+                route.put("source", source);
+                Map<String, Object> destination = new HashMap<>();
+                destination.put("ident", rs.getString("dest_ident"));
+                destination.put("iataCode", rs.getString("dest_iata"));
+                destination.put("name", rs.getString("dest_name"));
+                destination.put("country", rs.getString("dest_country"));
+                route.put("destination", destination);
                 route.put("airlineCount", rs.getInt("airline_count"));
                 route.put("routeCount", rs.getInt("route_count"));
                 route.put("directCount", rs.getInt("direct_count"));

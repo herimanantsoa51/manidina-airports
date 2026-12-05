@@ -13,7 +13,7 @@
   left: 0;
   width: 280px;
   height: 100vh;
-  background-color: var(--aviation-navy);
+  background: linear-gradient(180deg, #6d0a3d 0%, #5c0632 48%, #3d0422 100%);
   transition: transform var(--transition-normal);
   display: flex;
   flex-direction: column;
@@ -96,17 +96,17 @@
 
 .nav-item:hover {
   background-color: rgba(255, 255, 255, 0.05);
-  border-left-color: rgba(93, 173, 226, 0.3);
+  border-left-color: rgba(197, 168, 128, 0.45);
 }
 
 .nav-item.active {
-  background-color: rgba(93, 173, 226, 0.15);
+  background-color: rgba(197, 168, 128, 0.18);
   border-left-color: var(--aviation-sky);
   color: #ffffff;
 }
 
 .nav-item.active:hover {
-  background-color: rgba(93, 173, 226, 0.15);
+  background-color: rgba(197, 168, 128, 0.18);
   border-left-color: var(--aviation-sky);
 }
 
@@ -200,7 +200,7 @@
   inset: 0 auto 0 0;
   width: 64px;
   height: 100vh;
-  background: var(--aviation-navy);
+  background: linear-gradient(180deg, #6d0a3d 0%, #5c0632 52%, #3d0422 100%);
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -221,7 +221,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+  box-shadow: 0 8px 20px rgba(197, 168, 128, 0.35);
 }
 
 .mini-sidebar-items {
@@ -309,7 +309,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #0284c7;
+  color: #8a1450;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -339,7 +339,7 @@
 
 .welcome-stats div {
   background: #eef6fb;
-  border: 1px solid #d7eaf5;
+  border: 1px solid #eadbc8;
   border-radius: 14px;
   padding: 16px 12px;
   text-align: center;
@@ -348,7 +348,7 @@
 .welcome-stats strong {
   display: block;
   font-size: 22px;
-  color: #075985;
+  color: #5c0632;
 }
 
 .welcome-stats span {
@@ -393,14 +393,14 @@
 
 .welcome-primary {
   border: 0;
-  background: #0284c7;
+  background: #8a1450;
   color: #ffffff;
 }
 
 .welcome-secondary {
   border: 1px solid #b8d6e8;
   background: #ffffff;
-  color: #075985;
+  color: #5c0632;
 }
 
 @media (max-width: 640px) {
@@ -442,7 +442,7 @@
   gap: 8px 14px;
   margin: 24px 0 0;
   padding-top: 18px;
-  border-top: 1px solid #d7eaf5;
+  border-top: 1px solid #eadbc8;
   color: #5b7486;
   font-size: 14px;
   font-weight: 650;
@@ -470,8 +470,8 @@
 }
 
 .welcome-breakdown span {
-  background: #f4f9fc;
-  border: 1px solid #d7eaf5;
+  background: #fbf6ee;
+  border: 1px solid #eadbc8;
   border-radius: 999px;
   color: #405a6d;
   font-size: 12px;
@@ -480,5 +480,5 @@
 }
 
 .welcome-breakdown strong {
-  color: #075985;
+  color: #5c0632;
 }

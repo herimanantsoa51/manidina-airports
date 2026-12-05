@@ -189,6 +189,23 @@ public class App {
                     });
                 });
 
+                // STATISTICS AND DASHBOARD
+                path("statistics", () -> {
+                    get("overview", StatisticsController::getOverview);
+                    get("dashboard", StatisticsController::getDashboard);
+                    get("countries", StatisticsController::getCountries);
+                    get("continents", StatisticsController::getContinents);
+                    get("airlines", StatisticsController::getAirlines);
+                    get("top-airports", StatisticsController::getTopAirports);
+                    get("top-routes", StatisticsController::getTopRoutes);
+                    get("connectivity", StatisticsController::getConnectivity);
+                });
+
+                // LIVE AVIATION WEATHER
+                path("weather", () -> {
+                    get("hubs", WeatherController::getHubWeather);
+                });
+
                 // HEALTH CHECK
                 get("health", ctx -> ctx.json(Map.of(
                     "status", "ok",
