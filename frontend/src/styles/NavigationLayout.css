@@ -279,7 +279,7 @@
 
 .welcome-card {
   position: relative;
-  width: min(680px, 100%);
+  width: min(760px, 100%);
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   background: #ffffff;
@@ -459,4 +459,26 @@
 
 .welcome-creator a:hover {
   text-decoration: underline;
+}
+
+
+.welcome-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -8px 0 24px;
+}
+
+.welcome-breakdown span {
+  background: #f4f9fc;
+  border: 1px solid #d7eaf5;
+  border-radius: 999px;
+  color: #405a6d;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 7px 10px;
+}
+
+.welcome-breakdown strong {
+  color: #075985;
 }

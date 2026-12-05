@@ -15,7 +15,7 @@ interface NavItem {
   description: string;
 }
 
-const WELCOME_SEEN_KEY = 'manidina_aviation_welcome_seen_v2';
+const WELCOME_SEEN_KEY = 'manidina_aviation_welcome_seen_v3';
 
 export function NavigationLayout({ children }: NavigationLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -156,8 +156,9 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
             <h1 id="welcome-title">Manidina Aviation</h1>
             <p className="welcome-lead">
               A global aviation dataset brought together on one interactive map:
-              airports, air routes, airlines, runways, frequencies, navigation aids,
-              waypoints and aircraft from around the world.
+              410,526 aviation records covering airports, air routes, airlines, runways,
+              frequencies, navigation aids, waypoints and aircraft across 250 countries
+              and 7 continents.
             </p>
             <div className="welcome-stats">
               <div><strong>84,014</strong><span>airports</span></div>
@@ -168,6 +169,20 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
               <div><strong>30,168</strong><span>frequencies</span></div>
               <div><strong>47,215</strong><span>runways</span></div>
               <div><strong>298</strong><span>aircraft types</span></div>
+              <div><strong>250</strong><span>countries</span></div>
+              <div><strong>3,941</strong><span>regions</span></div>
+              <div><strong>15,595</strong><span>airport comments</span></div>
+              <div><strong>93,199</strong><span>route-aircraft links</span></div>
+            </div>
+            <div className="welcome-breakdown" aria-label="Airport breakdown">
+              <span><strong>489</strong> large airports</span>
+              <span><strong>4,902</strong> medium airports</span>
+              <span><strong>42,432</strong> small airports</span>
+              <span><strong>22,154</strong> heliports</span>
+              <span><strong>1,236</strong> seaplane bases</span>
+              <span><strong>58</strong> balloonports</span>
+              <span><strong>12,743</strong> closed airports</span>
+              <span><strong>4,584</strong> with scheduled service</span>
             </div>
             <div className="welcome-features">
               <span><Map size={17} /> Interactive world map</span>
