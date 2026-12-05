@@ -135,7 +135,7 @@ public class RouteRepository {
         String sql = 
             "SELECT r.id, r.airline_code, r.stops, " +
             "al.name as airline_name, " +
-            "dst.ident as dest_ident, dst.name as dest_name, " +
+            "dst.id as dest_id, dst.ident as dest_ident, dst.name as dest_name, " +
             "dst.iata_code as dest_iata, dst.municipality as dest_city, " +
             "dst.iso_country as dest_country " +
             "FROM routes r " +
@@ -160,13 +160,14 @@ public class RouteRepository {
                 route.put("airlineCode", rs.getString("airline_code"));
                 route.put("airlineName", rs.getString("airline_name"));
                 route.put("stops", rs.getInt("stops"));
-                route.put("destination", Map.of(
-                    "ident", rs.getString("dest_ident"),
-                    "name", rs.getString("dest_name"),
-                    "iataCode", rs.getString("dest_iata"),
-                    "city", rs.getString("dest_city"),
-                    "country", rs.getString("dest_country")
-                ));
+                Map<String, Object> destination = new HashMap<>();
+                destination.put("id", rs.getInt("dest_id"));
+                destination.put("ident", rs.getString("dest_ident"));
+                destination.put("name", rs.getString("dest_name"));
+                destination.put("iataCode", rs.getString("dest_iata"));
+                destination.put("city", rs.getString("dest_city"));
+                destination.put("country", rs.getString("dest_country"));
+                route.put("destination", destination);
                 results.add(route);
             }
 
@@ -185,7 +186,7 @@ public class RouteRepository {
         String sql = 
             "SELECT r.id, r.airline_code, r.stops, " +
             "al.name as airline_name, " +
-            "src.ident as source_ident, src.name as source_name, " +
+            "src.id as source_id, src.ident as source_ident, src.name as source_name, " +
             "src.iata_code as source_iata, src.municipality as source_city, " +
             "src.iso_country as source_country " +
             "FROM routes r " +
@@ -210,13 +211,14 @@ public class RouteRepository {
                 route.put("airlineCode", rs.getString("airline_code"));
                 route.put("airlineName", rs.getString("airline_name"));
                 route.put("stops", rs.getInt("stops"));
-                route.put("source", Map.of(
-                    "ident", rs.getString("source_ident"),
-                    "name", rs.getString("source_name"),
-                    "iataCode", rs.getString("source_iata"),
-                    "city", rs.getString("source_city"),
-                    "country", rs.getString("source_country")
-                ));
+                Map<String, Object> source = new HashMap<>();
+                source.put("id", rs.getInt("source_id"));
+                source.put("ident", rs.getString("source_ident"));
+                source.put("name", rs.getString("source_name"));
+                source.put("iataCode", rs.getString("source_iata"));
+                source.put("city", rs.getString("source_city"));
+                source.put("country", rs.getString("source_country"));
+                route.put("source", source);
                 results.add(route);
             }
 
