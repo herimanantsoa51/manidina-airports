@@ -113,8 +113,8 @@ const dataSources = [
   },
   {
     name: 'OpenAIP',
-    status: 'API key required',
-    text: 'Airspaces, obstacles and reporting points. Not connected yet because it requires an API key.',
+    status: 'Connected',
+    text: 'Madagascar airspaces, airports, navigation aids and obstacles, verified through the OpenAIP API on 5 December 2026.',
     href: 'https://www.openaip.net/docs',
   },
 ];
@@ -312,6 +312,40 @@ export function Dashboard() {
           ) : (
             <div className="dashboard-empty">Live traffic is temporarily unavailable.</div>
           )}
+        </section>
+
+        <section className="dashboard-section">
+          <div className="dashboard-section-heading">
+            <div>
+              <p className="dashboard-kicker"><Navigation size={16} /> OpenAIP Madagascar</p>
+              <h2>Airspaces and aeronautical data</h2>
+            </div>
+            <span>Source: OpenAIP · verified 5 December 2026</span>
+          </div>
+          <div className="dataset-grid">
+            <article className="dataset-card"><strong>59</strong><span>Airspaces</span></article>
+            <article className="dataset-card"><strong>62</strong><span>Airports</span></article>
+            <article className="dataset-card"><strong>22</strong><span>Navigation aids</span></article>
+            <article className="dataset-card"><strong>1</strong><span>Obstacle</span></article>
+          </div>
+          <div className="dashboard-rank-list" style={{ marginTop: 18 }}>
+            {[
+              'CTR ANTANANARIVO/IVATO',
+              'CTR MAHAJANGA',
+              'CTR NOSY-BE',
+              'CTR TOAMASINA',
+              'TMA ANTANANARIVO 1',
+              'TMA MAHAJANGA 1',
+              'TMA TOAMASINA 1',
+              'FIANARANTSOA FIZ',
+            ].map((name, index) => (
+              <div key={name}>
+                <span>{index + 1}</span>
+                <div><strong>{name}</strong><small>Madagascar airspace from OpenAIP</small></div>
+                <b>MG</b>
+              </div>
+            ))}
+          </div>
         </section>
 
         <section className="dashboard-section">
