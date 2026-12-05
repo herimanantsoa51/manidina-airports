@@ -384,6 +384,32 @@ export function Dashboard() {
         <section className="dashboard-section">
           <div className="dashboard-section-heading">
             <div>
+              <p className="dashboard-kicker"><Sparkles size={16} /> Airline response space</p>
+              <h2>Passenger signals, facts, and the official reply</h2>
+            </div>
+            <span>Prototype · verified accounts only · history cannot be erased</span>
+          </div>
+          <div className="dashboard-rank-list">
+            {[
+              ['MD325 · Nosy Be to Antananarivo', 'Passenger signal: delay notice shared on 7 Nov 2026. Facts to attach: observed status, METAR and TAF, NOTAM and AIP restrictions. Airline reply: awaiting response.', 'Awaiting reply'],
+              ['Air Austral · Toamasina to Reunion', 'Passenger signal: about 60 passengers reported blocked for more than 24 hours in Nov 2026. Facts to attach: cancellations, weather, airport status and rebooking measures. Airline reply: awaiting response.', 'Awaiting reply'],
+              ['How replies work', 'Verified airline and airport accounts can explain the cause, weather or technical context, passenger care measures and resolution. Replies are timestamped and shown beside the facts.', 'Trust layer'],
+            ].map(([name, text, badge], index) => (
+              <div key={name}>
+                <span>{index + 1}</span>
+                <div><strong>{name}</strong><small>{text}</small></div>
+                <b>{badge}</b>
+              </div>
+            ))}
+          </div>
+          <p className="dashboard-note">
+            Status flow: passenger signal, facts attached, awaiting reply, explained, resolved or contested. The goal is not to accuse. The goal is a public timeline where passengers, airlines and airports speak beside verified aviation data.
+          </p>
+        </section>
+
+        <section className="dashboard-section">
+          <div className="dashboard-section-heading">
+            <div>
               <p className="dashboard-kicker"><Database size={16} /> Complete inventory</p>
               <h2>Every dataset, in one place</h2>
             </div>
