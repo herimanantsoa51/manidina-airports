@@ -1,7 +1,7 @@
 // src/components/NavigationLayout.tsx
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Map, BarChart3, Search, Network, Menu, Plane, Info, X, Database, Route } from 'lucide-react';
+import { Map, BarChart3, Search, Network, Menu, Plane, Info, X, Database, Route, Linkedin, RadioTower } from 'lucide-react';
 import '../styles/NavigationLayout.css';
 
 interface NavigationLayoutProps {
@@ -15,7 +15,7 @@ interface NavItem {
   description: string;
 }
 
-const WELCOME_SEEN_KEY = 'manidina_aviation_welcome_seen_v1';
+const WELCOME_SEEN_KEY = 'manidina_aviation_welcome_seen_v2';
 
 export function NavigationLayout({ children }: NavigationLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -62,12 +62,12 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
       />
 
       {/* Persistent mini sidebar */}
-      <nav className="mini-sidebar" aria-label="Navigation principale">
+      <nav className="mini-sidebar" aria-label="Main navigation">
         <button
           type="button"
           className="mini-sidebar-logo"
           onClick={() => setSidebarOpen(true)}
-          aria-label="Ouvrir le menu Manidina Aviation"
+          aria-label="Open the Manidina Aviation menu"
           title="Manidina Aviation"
         >
           <Plane size={24} strokeWidth={2.5} />
@@ -94,8 +94,8 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
             type="button"
             className="mini-nav-item"
             onClick={() => setWelcomeOpen(true)}
-            aria-label="Présentation de Manidina Aviation"
-            title="Présentation"
+            aria-label="About Manidina Aviation"
+            title="About"
           >
             <Info size={21} strokeWidth={2} />
           </button>
@@ -103,7 +103,7 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
             type="button"
             className="mini-nav-item"
             onClick={() => setSidebarOpen(true)}
-            aria-label="Ouvrir le menu"
+            aria-label="Open menu"
             title="Menu"
           >
             <Menu size={21} strokeWidth={2} />
@@ -149,40 +149,52 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
       {welcomeOpen && (
         <div className="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
           <section className="welcome-card">
-            <button type="button" className="welcome-close" onClick={closeWelcome} aria-label="Fermer la présentation">
+            <button type="button" className="welcome-close" onClick={closeWelcome} aria-label="Close presentation">
               <X size={20} />
             </button>
-            <div className="welcome-eyebrow"><Plane size={18} /> Bienvenue sur</div>
+            <div className="welcome-eyebrow"><Plane size={18} /> Welcome to</div>
             <h1 id="welcome-title">Manidina Aviation</h1>
             <p className="welcome-lead">
-              Un jeu de données mondial de l’aviation, réuni sur une seule carte interactive :
-              tous les aéroports, les routes aériennes, les compagnies, les pistes, les fréquences,
-              les navaids, les waypoints et les avions.
+              A global aviation dataset brought together on one interactive map:
+              airports, air routes, airlines, runways, frequencies, navigation aids,
+              waypoints and aircraft from around the world.
             </p>
             <div className="welcome-stats">
-              <div><strong>84 014</strong><span>aéroports</span></div>
-              <div><strong>67 631</strong><span>routes</span></div>
-              <div><strong>6 162</strong><span>compagnies</span></div>
-              <div><strong>51 043</strong><span>waypoints</span></div>
+              <div><strong>84,014</strong><span>airports</span></div>
+              <div><strong>67,631</strong><span>routes</span></div>
+              <div><strong>6,162</strong><span>airlines</span></div>
+              <div><strong>51,043</strong><span>waypoints</span></div>
+              <div><strong>11,010</strong><span>navigation aids</span></div>
+              <div><strong>30,168</strong><span>frequencies</span></div>
+              <div><strong>47,215</strong><span>runways</span></div>
+              <div><strong>298</strong><span>aircraft types</span></div>
             </div>
             <div className="welcome-features">
-              <span><Map size={17} /> Carte mondiale</span>
-              <span><Search size={17} /> Recherche par nom, ville, IATA ou ICAO</span>
-              <span><Route size={17} /> Routes et plus courts chemins</span>
-              <span><Database size={17} /> Données aviation explorables</span>
+              <span><Map size={17} /> Interactive world map</span>
+              <span><Search size={17} /> Search by name, city, IATA or ICAO</span>
+              <span><RadioTower size={17} /> Navigation aids and frequencies</span>
+              <span><Route size={17} /> Routes and shortest paths</span>
+              <span><Plane size={17} /> Runways and aircraft data</span>
+              <span><Database size={17} /> Explorable aviation dataset</span>
             </div>
             <div className="welcome-actions">
               <button type="button" className="welcome-primary" onClick={closeWelcome}>
-                Explorer la carte
+                Explore the map
               </button>
               <button
                 type="button"
                 className="welcome-secondary"
                 onClick={() => { closeWelcome(); navigate('/explorer'); }}
               >
-                Voir les données
+                View the data
               </button>
             </div>
+            <p className="welcome-creator">
+              Built by Christian HERIMANANTSOA
+              <a href="https://www.linkedin.com/in/christian-manidina" target="_blank" rel="noreferrer">
+                <Linkedin size={16} /> LinkedIn
+              </a>
+            </p>
           </section>
         </div>
       )}
