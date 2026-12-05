@@ -11,6 +11,7 @@ public class RouteService {
     private static final Logger log = LoggerFactory.getLogger(RouteService.class);
     private final RouteRepository repository = new RouteRepository();
     private final AirportRepository airportRepository = new AirportRepository();
+    private static volatile Map<Integer, List<RouteEdge>> cachedGraph;
 
     /**
      * Liste des routes avec filtres
@@ -54,6 +55,7 @@ public class RouteService {
      * (BFS avec limitation d'escales)
      */
     public Map<String, Object> findAllRoutesBetween(String from, String to, int maxStops) {
+        maxStops = Math.max(0, Math.min(maxStops, 3));
         log.info("Finding all paths from {} to {} (max {} stops)", from, to, maxStops);
 
         var originAirport = airportRepository.findByIdent(from);
@@ -68,9 +70,11 @@ public class RouteService {
         // BFS pour trouver tous les chemins
         Queue<PathNode> queue = new LinkedList<>();
         queue.add(new PathNode(originAirport.getId(), new ArrayList<>(), 0));
+        int expansions = 0;
 
-        while (!queue.isEmpty() && allPaths.size() < 100) {
+        while (!queue.isEmpty() && allPaths.size() < 100 && expansions < 2000) {
             PathNode current = queue.poll();
+            expansions++;
 
             if (current.airportId.equals(destAirport.getId())) {
                 allPaths.add(current.path);
@@ -82,7 +86,7 @@ public class RouteService {
             }
 
             // Récupérer les routes suivantes
-            var nextRoutes = repository.findOutgoingRoutes(current.airportId, 1000);
+            var nextRoutes = repository.findOutgoingRoutes(current.airportId, 200);
             
             for (var route : nextRoutes) {
                 @SuppressWarnings("unchecked")
@@ -290,37 +294,41 @@ public class RouteService {
      * Construit le graphe des routes depuis la base de données
      */
     private Map<Integer, List<RouteEdge>> buildRouteGraph() {
-        Map<Integer, List<RouteEdge>> graph = new HashMap<>();
-        
-        var allRoutes = repository.findAllForGraph();
-        log.info("Processing {} routes for graph", allRoutes.size());
-        
-        for (var route : allRoutes) {
-            Integer sourceId = route.get("source_id");
-            Integer destId = route.get("dest_id");
-            
-            if (sourceId == null || destId == null) continue;
-            
-            // Récupérer les coordonnées pour calculer la distance
-            var sourceAirport = airportRepository.findById(sourceId);
-            var destAirport = airportRepository.findById(destId);
-            
-            if (sourceAirport == null || destAirport == null) continue;
-            if (sourceAirport.getLatitudeDeg() == null || sourceAirport.getLongitudeDeg() == null) continue;
-            if (destAirport.getLatitudeDeg() == null || destAirport.getLongitudeDeg() == null) continue;
-            
-            double distance = calculateDistance(
-                sourceAirport.getLatitudeDeg().doubleValue(),
-                sourceAirport.getLongitudeDeg().doubleValue(),
-                destAirport.getLatitudeDeg().doubleValue(),
-                destAirport.getLongitudeDeg().doubleValue()
-            );
-            
-            graph.computeIfAbsent(sourceId, k -> new ArrayList<>())
-                 .add(new RouteEdge(destId, distance));
+        Map<Integer, List<RouteEdge>> graph = cachedGraph;
+        if (graph != null) {
+            return graph;
         }
-        
-        return graph;
+
+        synchronized (RouteService.class) {
+            if (cachedGraph != null) {
+                return cachedGraph;
+            }
+
+            graph = new HashMap<>();
+            var allRoutes = repository.findAllForGraph();
+            log.info("Processing {} routes for graph", allRoutes.size());
+
+            for (var route : allRoutes) {
+                Integer sourceId = (Integer) route.get("source_id");
+                Integer destId = (Integer) route.get("dest_id");
+                Double sourceLat = (Double) route.get("source_lat");
+                Double sourceLon = (Double) route.get("source_lon");
+                Double destLat = (Double) route.get("dest_lat");
+                Double destLon = (Double) route.get("dest_lon");
+
+                if (sourceId == null || destId == null || sourceLat == null || sourceLon == null
+                        || destLat == null || destLon == null) {
+                    continue;
+                }
+
+                double distance = calculateDistance(sourceLat, sourceLon, destLat, destLon);
+                graph.computeIfAbsent(sourceId, k -> new ArrayList<>())
+                     .add(new RouteEdge(destId, distance));
+            }
+
+            cachedGraph = graph;
+            return graph;
+        }
     }
 
     /**

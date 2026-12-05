@@ -40,9 +40,9 @@ public class DatabaseConfig {
                 config.setUsername(System.getenv().getOrDefault("DB_USER", "world_aviation_user"));
                 config.setPassword(System.getenv().getOrDefault("DB_PASSWORD", ""));
             }
-            config.setMaximumPoolSize(20);
-            config.setMinimumIdle(5);
-            config.setConnectionTimeout(30000);
+            config.setMaximumPoolSize(8);
+            config.setMinimumIdle(2);
+            config.setConnectionTimeout(5000);
             config.setIdleTimeout(300000);
             config.setMaxLifetime(1200000);
             

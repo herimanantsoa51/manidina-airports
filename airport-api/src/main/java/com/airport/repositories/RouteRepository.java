@@ -1270,25 +1270,33 @@ public Map<String, Object> getAirlineCoverage(Integer airlineId) throws SQLExcep
         return 0;
     }
 
-    public List<Map<String, Integer>> findAllForGraph() {
-        List<Map<String, Integer>> routes = new ArrayList<>();
-        
-        String sql = 
+    public List<Map<String, Object>> findAllForGraph() {
+        List<Map<String, Object>> routes = new ArrayList<>();
+
+        String sql =
             "SELECT DISTINCT " +
             "  r.source_airport_id as source_id, " +
-            "  r.destination_airport_id as dest_id " +
+            "  r.destination_airport_id as dest_id, " +
+            "  src.latitude_deg as source_lat, src.longitude_deg as source_lon, " +
+            "  dst.latitude_deg as dest_lat, dst.longitude_deg as dest_lon " +
             "FROM routes r " +
+            "JOIN airports src ON src.id = r.source_airport_id " +
+            "JOIN airports dst ON dst.id = r.destination_airport_id " +
             "WHERE r.source_airport_id IS NOT NULL " +
             "  AND r.destination_airport_id IS NOT NULL";
-        
+
         try (Connection conn = DatabaseConfig.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            
+
             ResultSet rs = stmt.executeQuery();
             while (rs.next()) {
-                Map<String, Integer> route = new HashMap<>();
+                Map<String, Object> route = new HashMap<>();
                 route.put("source_id", rs.getInt("source_id"));
                 route.put("dest_id", rs.getInt("dest_id"));
+                route.put("source_lat", rs.getDouble("source_lat"));
+                route.put("source_lon", rs.getDouble("source_lon"));
+                route.put("dest_lat", rs.getDouble("dest_lat"));
+                route.put("dest_lon", rs.getDouble("dest_lon"));
                 routes.add(route);
             }
             
