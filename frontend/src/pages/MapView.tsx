@@ -1,5 +1,5 @@
 import React, { useEffect, useCallback, useMemo, useState, useRef } from 'react';
-import { MapContainer, TileLayer, useMapEvents, Polyline, useMap, Marker, Popup } from 'react-leaflet';
+import { MapContainer, TileLayer, useMapEvents, Polyline, useMap, Marker, Popup, ZoomControl } from 'react-leaflet';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import MarkerClusterGroup from 'react-leaflet-cluster';
 import L from 'leaflet';
@@ -651,7 +651,8 @@ const loadWaypoints = useCallback(async (bounds: MapBounds) => {
         zoom={currentZoom} 
         minZoom={MAP_CONFIG.MIN_ZOOM}
         maxZoom={MAP_CONFIG.MAX_ZOOM} 
-        className="leaflet-map" 
+        className="leaflet-map"
+        zoomControl={false}
         ref={mapRef}
         whenReady={() => {
           if (locationState.mapState && mapRef.current) {
@@ -665,7 +666,8 @@ const loadWaypoints = useCallback(async (bounds: MapBounds) => {
           }
         }}
       >
-        <TileLayer 
+        <ZoomControl position="topleft" />
+        <TileLayer
           url={TILES_URL} 
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' 
         />

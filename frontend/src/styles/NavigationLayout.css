@@ -18,7 +18,7 @@
   display: flex;
   flex-direction: column;
   box-shadow: var(--shadow-lg);
-  z-index: 1000;
+  z-index: 1200;
 }
 
 .nav-sidebar.closed {
@@ -138,8 +138,9 @@
 
 /* Main Content Area - Full Screen */
 .nav-main {
-  width: 100%;
+  width: calc(100% - 64px);
   height: 100vh;
+  margin-left: 64px;
 }
 
 /* Toggle Button - Fixed Position */
@@ -182,7 +183,7 @@
   width: 100vw;
   height: 100vh;
   background-color: rgba(0, 0, 0, 0.5);
-  z-index: 999;
+  z-index: 1100;
   opacity: 0;
   pointer-events: none;
   transition: opacity var(--transition-normal);
@@ -191,4 +192,244 @@
 .nav-overlay.visible {
   opacity: 1;
   pointer-events: all;
+}
+
+/* Persistent mini sidebar */
+.mini-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 64px;
+  height: 100vh;
+  background: var(--aviation-navy);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 0 16px;
+  box-shadow: 4px 0 18px rgba(15, 23, 42, 0.22);
+  z-index: 1000;
+}
+
+.mini-sidebar-logo {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--aviation-sky);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(14, 165, 233, 0.35);
+}
+
+.mini-sidebar-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.mini-sidebar-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.mini-nav-item {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--aviation-sky-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+
+.mini-nav-item:hover {
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffffff;
+}
+
+.mini-nav-item.active {
+  background: rgba(93, 173, 226, 0.22);
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 var(--aviation-sky);
+}
+
+/* First-visit presentation */
+.welcome-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(2, 20, 38, 0.62);
+  backdrop-filter: blur(5px);
+}
+
+.welcome-card {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  background: #ffffff;
+  color: #0f2f4a;
+  border-radius: 22px;
+  padding: 38px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.38);
+}
+
+.welcome-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: #eef6fb;
+  color: #0f2f4a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.welcome-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0284c7;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.welcome-card h1 {
+  margin: 10px 0 14px;
+  font-size: clamp(38px, 6vw, 58px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.welcome-lead {
+  margin: 0;
+  color: #405a6d;
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.welcome-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin: 26px 0;
+}
+
+.welcome-stats div {
+  background: #eef6fb;
+  border: 1px solid #d7eaf5;
+  border-radius: 14px;
+  padding: 16px 12px;
+  text-align: center;
+}
+
+.welcome-stats strong {
+  display: block;
+  font-size: 22px;
+  color: #075985;
+}
+
+.welcome-stats span {
+  display: block;
+  margin-top: 4px;
+  color: #5b7486;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.welcome-features {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px 18px;
+  color: #24465e;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.welcome-features span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.welcome-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.welcome-primary,
+.welcome-secondary {
+  border-radius: 12px;
+  padding: 13px 20px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.welcome-primary {
+  border: 0;
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.welcome-secondary {
+  border: 1px solid #b8d6e8;
+  background: #ffffff;
+  color: #075985;
+}
+
+@media (max-width: 640px) {
+  .nav-main {
+    width: calc(100% - 56px);
+    margin-left: 56px;
+  }
+
+  .mini-sidebar {
+    width: 56px;
+  }
+
+  .welcome-overlay {
+    padding: 14px;
+  }
+
+  .welcome-card {
+    padding: 28px 22px;
+  }
+
+  .welcome-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .welcome-features {
+    grid-template-columns: 1fr;
+  }
+
+  .welcome-actions {
+    flex-direction: column;
+  }
 }
