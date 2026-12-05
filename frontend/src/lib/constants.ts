@@ -1,5 +1,5 @@
-export const API_BASE_URL = 'http://localhost:7070/api';
-export const TILES_URL = 'http://localhost:7070/tiles/{z}/{x}/{y}.png';
+export const API_BASE_URL = '/api';
+export const TILES_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
 export const AIRPORT_TYPES = {
   LARGE: 'large_airport',

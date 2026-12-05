@@ -1,0 +1,9 @@
+.git
+datasetAviation
+carte
+frontend/node_modules
+frontend/dist
+airport-api/target
+*.sql
+*.dat
+*.txt

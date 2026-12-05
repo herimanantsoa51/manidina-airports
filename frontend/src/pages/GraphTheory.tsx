@@ -4,7 +4,7 @@ import { Search, MapPin, ArrowRight, Plane, Loader2, ArrowLeft } from 'lucide-re
 import { useNavigate, useLocation } from 'react-router-dom';
 import '../styles/shortest-path.css';
 
-const API_BASE = 'http://localhost:7070/api';
+const API_BASE = '/api';
 const STORAGE_KEY = 'shortest_path_search_history';
 
 interface Airport {

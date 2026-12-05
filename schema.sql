@@ -268,7 +268,7 @@ CREATE TABLE airport_frequencies (
     type VARCHAR(20) NOT NULL,
     description VARCHAR(255),
     frequency_mhz DECIMAL(7, 3) NOT NULL,
-    CONSTRAINT chk_frequency CHECK (frequency_mhz BETWEEN 0 AND 999.999)
+    CONSTRAINT chk_frequency CHECK (frequency_mhz BETWEEN 0 AND 2000)
 );
 
 CREATE INDEX idx_frequencies_airport ON airport_frequencies(airport_ref);
