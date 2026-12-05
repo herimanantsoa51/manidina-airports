@@ -15,7 +15,7 @@ interface NavItem {
   description: string;
 }
 
-const WELCOME_SEEN_KEY = 'manidina_aviation_welcome_seen_v4';
+const WELCOME_SEEN_KEY = 'manidina_aviation_welcome_seen_v5';
 
 export function NavigationLayout({ children }: NavigationLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -119,7 +119,7 @@ export function NavigationLayout({ children }: NavigationLayoutProps) {
           </div>
           <div className="sidebar-brand">
             <div className="brand-title">MANIDINA AVIATION</div>
-            <div className="brand-subtitle">Global aviation dataset</div>
+            <div className="brand-subtitle">Centralized aviation intelligence</div>
           </div>
         </div>
 

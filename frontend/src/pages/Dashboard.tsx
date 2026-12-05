@@ -209,11 +209,11 @@ export function Dashboard() {
       <header className="dashboard-hero">
         <div className="dashboard-hero-copy">
           <p className="dashboard-eyebrow"><Sparkles size={16} /> Manidina Aviation</p>
-          <h1>The world of aviation, beautifully mapped.</h1>
+          <h1>Aviation information, enriched and centralized.</h1>
           <p>
             Explore airports, routes, airlines, runways, frequencies, navigation aids,
             waypoints and aircraft across {formatNumber(dataset.countries)} countries and {formatNumber(overview.continents)} continents.
-            The dataset is merged from multiple open sources, including Kaggle files, OurAirports and OpenFlights.
+            Manidina Aviation centralizes AIPs, NOTAM, airports, routes, airlines, airspaces, live weather and live traffic, enriched from Kaggle files, OurAirports, OpenFlights and OpenAIP.
           </p>
           <div className="dashboard-hero-actions">
             <Link className="dashboard-primary-action" to="/">
