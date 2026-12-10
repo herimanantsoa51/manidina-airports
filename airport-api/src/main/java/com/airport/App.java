@@ -9,6 +9,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import static io.javalin.apibuilder.ApiBuilder.*;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -27,13 +29,23 @@ public class App {
         // CREATE APP
         Javalin app = Javalin.create(config -> {
             config.jsonMapper(new JavalinJackson(objectMapper));
-            config.staticFiles.add("/public", Location.CLASSPATH);
-            config.staticFiles.add(staticFiles -> {
-                staticFiles.hostedPath = "/tiles";
-                staticFiles.directory = "/home/christian/L2/database/aviation/tiles";
-                staticFiles.location = Location.EXTERNAL;
-            });
-            config.http.defaultContentType = "application/json";
+            String staticDir = System.getenv().getOrDefault("STATIC_DIR", "/app/public");
+            if (Files.isDirectory(Path.of(staticDir))) {
+                config.staticFiles.add(staticFiles -> {
+                    staticFiles.hostedPath = "/";
+                    staticFiles.directory = staticDir;
+                    staticFiles.location = Location.EXTERNAL;
+                });
+            }
+            String tilesDir = System.getenv("TILES_DIR");
+            if (tilesDir != null && Files.isDirectory(Path.of(tilesDir))) {
+                config.staticFiles.add(staticFiles -> {
+                    staticFiles.hostedPath = "/tiles";
+                    staticFiles.directory = tilesDir;
+                    staticFiles.location = Location.EXTERNAL;
+                });
+            }
+            config.http.defaultContentType = "text/html";
             config.plugins.enableCors(cors -> cors.add(CorsPluginConfig::anyHost));
         });
 
@@ -177,6 +189,28 @@ public class App {
                     });
                 });
 
+                // STATISTICS AND DASHBOARD
+                path("statistics", () -> {
+                    get("overview", StatisticsController::getOverview);
+                    get("dashboard", StatisticsController::getDashboard);
+                    get("countries", StatisticsController::getCountries);
+                    get("continents", StatisticsController::getContinents);
+                    get("airlines", StatisticsController::getAirlines);
+                    get("top-airports", StatisticsController::getTopAirports);
+                    get("top-routes", StatisticsController::getTopRoutes);
+                    get("connectivity", StatisticsController::getConnectivity);
+                });
+
+                // LIVE AVIATION WEATHER
+                path("weather", () -> {
+                    get("hubs", WeatherController::getHubWeather);
+                });
+
+                // LIVE ADS-B TRAFFIC, NO API KEY
+                path("traffic", () -> {
+                    get("hubs", LiveTrafficController::getHubTraffic);
+                });
+
                 // HEALTH CHECK
                 get("health", ctx -> ctx.json(Map.of(
                     "status", "ok",
@@ -185,9 +219,21 @@ public class App {
             });
         });
 
+        // React Router fallback for direct links, without masking API errors.
+        app.error(404, ctx -> {
+            String staticDir = System.getenv().getOrDefault("STATIC_DIR", "/app/public");
+            Path index = Path.of(staticDir, "index.html");
+            if (!ctx.path().startsWith("/api/") && Files.isRegularFile(index)) {
+                ctx.status(200).contentType("text/html").result(Files.readString(index));
+            } else {
+                ctx.status(404).json(Map.of("error", "Not found"));
+            }
+        });
+
         // START SERVER
-        app.start(7070);
-        log.info("🚀 Aviation API running on http://localhost:7070/api");
+        int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "7070"));
+        app.start(port);
+        log.info("Manidina Airport running on port {}", port);
         log.info("📊 Available endpoints:");
         log.info("   - Countries:    /api/countries");
         log.info("   - Regions:      /api/regions");

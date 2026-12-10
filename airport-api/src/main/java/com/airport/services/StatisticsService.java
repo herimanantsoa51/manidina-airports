@@ -9,6 +9,8 @@ import java.util.*;
 
 public class StatisticsService {
     private static final Logger log = LoggerFactory.getLogger(StatisticsService.class);
+    private static volatile Map<String, Object> cachedDashboard;
+    private static volatile long cachedDashboardAt;
 
     /**
      * Statistiques globales du système
@@ -31,7 +33,12 @@ public class StatisticsService {
                 (SELECT COUNT(*) FROM routes WHERE stops = 0) as direct_routes,
                 (SELECT COUNT(*) FROM runways) as total_runways,
                 (SELECT COUNT(*) FROM airport_frequencies) as total_frequencies,
-                (SELECT COUNT(*) FROM navaids) as total_navaids
+                (SELECT COUNT(*) FROM navaids) as total_navaids,
+                (SELECT COUNT(*) FROM waypoints) as total_waypoints,
+                (SELECT COUNT(*) FROM aircraft) as total_aircraft,
+                (SELECT COUNT(*) FROM airport_comments) as total_comments,
+                (SELECT COUNT(*) FROM route_aircraft) as total_route_aircraft,
+                (SELECT COUNT(DISTINCT continent) FROM airports WHERE continent IS NOT NULL) as total_continents
             """;
 
         try (Connection conn = DatabaseConfig.getConnection();
@@ -60,8 +67,28 @@ public class StatisticsService {
                 stats.put("infrastructure", Map.of(
                     "runways", rs.getInt("total_runways"),
                     "frequencies", rs.getInt("total_frequencies"),
-                    "navaids", rs.getInt("total_navaids")
+                    "navaids", rs.getInt("total_navaids"),
+                    "waypoints", rs.getInt("total_waypoints"),
+                    "aircraft", rs.getInt("total_aircraft"),
+                    "comments", rs.getInt("total_comments"),
+                    "routeAircraftLinks", rs.getInt("total_route_aircraft")
                 ));
+                Map<String, Object> dataset = new LinkedHashMap<>();
+                dataset.put("airports", rs.getInt("total_airports"));
+                dataset.put("routes", rs.getInt("total_routes"));
+                dataset.put("airlines", rs.getInt("total_airlines"));
+                dataset.put("waypoints", rs.getInt("total_waypoints"));
+                dataset.put("navigationAids", rs.getInt("total_navaids"));
+                dataset.put("frequencies", rs.getInt("total_frequencies"));
+                dataset.put("runways", rs.getInt("total_runways"));
+                dataset.put("aircraftTypes", rs.getInt("total_aircraft"));
+                dataset.put("countries", rs.getInt("total_countries"));
+                dataset.put("regions", rs.getInt("total_regions"));
+                dataset.put("airportComments", rs.getInt("total_comments"));
+                dataset.put("routeAircraftLinks", rs.getInt("total_route_aircraft"));
+                stats.put("dataset", dataset);
+                stats.put("totalRecords", dataset.values().stream().mapToInt(v -> ((Number) v).intValue()).sum());
+                stats.put("continents", rs.getInt("total_continents"));
             }
 
         } catch (SQLException e) {
@@ -69,7 +96,49 @@ public class StatisticsService {
             throw new RuntimeException(e);
         }
 
+        List<Map<String, Object>> airportTypes = new ArrayList<>();
+        String typeSql = "SELECT type::text AS type, COUNT(*) AS count FROM airports GROUP BY type ORDER BY count DESC";
+        try (Connection conn = DatabaseConfig.getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(typeSql)) {
+            while (rs.next()) {
+                airportTypes.add(Map.of(
+                    "type", rs.getString("type"),
+                    "count", rs.getInt("count")
+                ));
+            }
+        } catch (SQLException e) {
+            log.error("Error fetching airport type stats", e);
+            throw new RuntimeException(e);
+        }
+        stats.put("airportTypes", airportTypes);
         return stats;
+    }
+
+    public Map<String, Object> getDashboardStats() {
+        long now = System.currentTimeMillis();
+        Map<String, Object> cached = cachedDashboard;
+        if (cached != null && now - cachedDashboardAt < 15 * 60 * 1000L) {
+            return cached;
+        }
+        synchronized (StatisticsService.class) {
+            now = System.currentTimeMillis();
+            if (cachedDashboard != null && now - cachedDashboardAt < 15 * 60 * 1000L) {
+                return cachedDashboard;
+            }
+            Map<String, Object> dashboard = new LinkedHashMap<>();
+            dashboard.put("overview", getOverviewStats());
+            dashboard.put("continents", getStatsByContinent());
+            dashboard.put("countries", getStatsByCountry("airports", 10));
+            dashboard.put("airlines", getStatsByAirline(10));
+            dashboard.put("topAirports", getTopAirports("routes", 10));
+            dashboard.put("topRoutes", getTopRoutes(10));
+            dashboard.put("connectivity", getConnectivityStats());
+            dashboard.put("generatedAt", java.time.Instant.now().toString());
+            cachedDashboard = dashboard;
+            cachedDashboardAt = now;
+            return dashboard;
+        }
     }
 
     /**
@@ -86,20 +155,31 @@ public class StatisticsService {
         };
 
         String sql = String.format("""
-            SELECT 
-                c.iso_code,
-                c.name as country_name,
-                c.continent,
-                COUNT(DISTINCT a.id) as airport_count,
-                COUNT(DISTINCT CASE WHEN a.scheduled_service = true THEN a.id END) as scheduled_count,
-                COUNT(DISTINCT r.id) as route_count,
-                COUNT(DISTINCT al.id) as airline_count
+            WITH airport_stats AS (
+                SELECT iso_country, COUNT(*) AS airport_count,
+                       COUNT(*) FILTER (WHERE scheduled_service = true) AS scheduled_count
+                FROM airports GROUP BY iso_country
+            ), airline_stats AS (
+                SELECT country, COUNT(*) AS airline_count FROM airlines GROUP BY country
+            ), route_airports AS (
+                SELECT a.iso_country, r.id AS route_id
+                FROM routes r JOIN airports a ON a.id = r.source_airport_id
+                UNION
+                SELECT a.iso_country, r.id
+                FROM routes r JOIN airports a ON a.id = r.destination_airport_id
+            ), route_stats AS (
+                SELECT iso_country, COUNT(*) AS route_count FROM route_airports GROUP BY iso_country
+            )
+            SELECT c.iso_code, c.name AS country_name, c.continent,
+                   COALESCE(a.airport_count, 0) AS airport_count,
+                   COALESCE(a.scheduled_count, 0) AS scheduled_count,
+                   COALESCE(r.route_count, 0) AS route_count,
+                   COALESCE(al.airline_count, 0) AS airline_count
             FROM countries c
-            LEFT JOIN airports a ON a.iso_country = c.iso_code
-            LEFT JOIN routes r ON r.source_airport_id = a.id OR r.destination_airport_id = a.id
-            LEFT JOIN airlines al ON al.country = c.iso_code
-            GROUP BY c.iso_code, c.name, c.continent
-            HAVING COUNT(DISTINCT a.id) > 0
+            LEFT JOIN airport_stats a ON a.iso_country = c.iso_code
+            LEFT JOIN route_stats r ON r.iso_country = c.iso_code
+            LEFT JOIN airline_stats al ON al.country = c.iso_code
+            WHERE COALESCE(a.airport_count, 0) > 0
             ORDER BY %s DESC
             LIMIT ?
             """, orderColumn);
@@ -139,17 +219,26 @@ public class StatisticsService {
         log.info("Fetching statistics by continent");
 
         String sql = """
-            SELECT 
-                a.continent,
-                COUNT(DISTINCT a.id) as airport_count,
-                COUNT(DISTINCT CASE WHEN a.scheduled_service = true THEN a.id END) as scheduled_count,
-                COUNT(DISTINCT a.iso_country) as country_count,
-                COUNT(DISTINCT r.id) as route_count,
-                AVG(a.elevation_ft) as avg_elevation
-            FROM airports a
-            LEFT JOIN routes r ON r.source_airport_id = a.id OR r.destination_airport_id = a.id
-            GROUP BY a.continent
-            ORDER BY airport_count DESC
+            WITH airport_stats AS (
+                SELECT continent, COUNT(*) AS airport_count,
+                       COUNT(*) FILTER (WHERE scheduled_service = true) AS scheduled_count,
+                       COUNT(DISTINCT iso_country) AS country_count,
+                       AVG(elevation_ft) AS avg_elevation
+                FROM airports GROUP BY continent
+            ), route_airports AS (
+                SELECT a.continent, r.id AS route_id
+                FROM routes r JOIN airports a ON a.id = r.source_airport_id
+                UNION
+                SELECT a.continent, r.id
+                FROM routes r JOIN airports a ON a.id = r.destination_airport_id
+            ), route_stats AS (
+                SELECT continent, COUNT(*) AS route_count FROM route_airports GROUP BY continent
+            )
+            SELECT a.continent, a.airport_count, a.scheduled_count, a.country_count,
+                   COALESCE(r.route_count, 0) AS route_count, a.avg_elevation
+            FROM airport_stats a
+            LEFT JOIN route_stats r ON r.continent = a.continent
+            ORDER BY a.airport_count DESC
             """;
 
         List<Map<String, Object>> results = new ArrayList<>();
@@ -185,22 +274,20 @@ public class StatisticsService {
         log.info("Fetching statistics by airline");
 
         String sql = """
-            SELECT 
-                al.id,
-                al.name,
-                al.iata_code,
-                al.icao_code,
-                al.country,
-                al.active,
-                COUNT(DISTINCT r.id) as route_count,
-                COUNT(DISTINCT r.source_airport_id) as source_airports,
-                COUNT(DISTINCT r.destination_airport_id) as destination_airports,
-                COUNT(DISTINCT CASE WHEN r.stops = 0 THEN r.id END) as direct_routes
+            WITH route_stats AS (
+                SELECT airline_id, COUNT(*) AS route_count,
+                       COUNT(DISTINCT source_airport_id) AS source_airports,
+                       COUNT(DISTINCT destination_airport_id) AS destination_airports,
+                       COUNT(*) FILTER (WHERE stops = 0) AS direct_routes
+                FROM routes
+                WHERE airline_id IS NOT NULL
+                GROUP BY airline_id
+            )
+            SELECT al.id, al.name, al.iata_code, al.icao_code, al.country, al.active,
+                   r.route_count, r.source_airports, r.destination_airports, r.direct_routes
             FROM airlines al
-            LEFT JOIN routes r ON r.airline_id = al.id
-            GROUP BY al.id, al.name, al.iata_code, al.icao_code, al.country, al.active
-            HAVING COUNT(DISTINCT r.id) > 0
-            ORDER BY route_count DESC
+            JOIN route_stats r ON r.airline_id = al.id
+            ORDER BY r.route_count DESC
             LIMIT ?
             """;
 
@@ -243,35 +330,27 @@ public class StatisticsService {
     public List<Map<String, Object>> getTopAirports(String metric, int limit) {
         log.info("Fetching top airports by metric: {}", metric);
 
-        String sql = metric.equals("scheduled") ?
-            """
-            SELECT 
-                a.id, a.ident, a.iata_code, a.name, a.municipality, 
-                a.iso_country, a.type,
-                COUNT(DISTINCT r.id) as route_count,
-                COUNT(DISTINCT CASE WHEN r.source_airport_id = a.id THEN r.id END) as outgoing,
-                COUNT(DISTINCT CASE WHEN r.destination_airport_id = a.id THEN r.id END) as incoming
-            FROM airports a
-            LEFT JOIN routes r ON r.source_airport_id = a.id OR r.destination_airport_id = a.id
-            WHERE a.scheduled_service = true
-            GROUP BY a.id, a.ident, a.iata_code, a.name, a.municipality, a.iso_country, a.type
-            ORDER BY route_count DESC
+        String scheduledFilter = metric.equals("scheduled") ? "WHERE a.scheduled_service = true" : "";
+        String sql = String.format("""
+            WITH route_counts AS (
+                SELECT airport_id, COUNT(*) AS route_count,
+                       COUNT(*) FILTER (WHERE direction = 'out') AS outgoing,
+                       COUNT(*) FILTER (WHERE direction = 'in') AS incoming
+                FROM (
+                    SELECT source_airport_id AS airport_id, 'out' AS direction FROM routes
+                    UNION ALL
+                    SELECT destination_airport_id, 'in' FROM routes
+                ) endpoints
+                GROUP BY airport_id
+            )
+            SELECT a.id, a.ident, a.iata_code, a.name, a.municipality,
+                   a.iso_country, a.type, r.route_count, r.outgoing, r.incoming
+            FROM route_counts r
+            JOIN airports a ON a.id = r.airport_id
+            %s
+            ORDER BY r.route_count DESC
             LIMIT ?
-            """ :
-            """
-            SELECT 
-                a.id, a.ident, a.iata_code, a.name, a.municipality, 
-                a.iso_country, a.type,
-                COUNT(DISTINCT r.id) as route_count,
-                COUNT(DISTINCT CASE WHEN r.source_airport_id = a.id THEN r.id END) as outgoing,
-                COUNT(DISTINCT CASE WHEN r.destination_airport_id = a.id THEN r.id END) as incoming
-            FROM airports a
-            LEFT JOIN routes r ON r.source_airport_id = a.id OR r.destination_airport_id = a.id
-            GROUP BY a.id, a.ident, a.iata_code, a.name, a.municipality, a.iso_country, a.type
-            HAVING COUNT(DISTINCT r.id) > 0
-            ORDER BY route_count DESC
-            LIMIT ?
-            """;
+            """, scheduledFilter);
 
         List<Map<String, Object>> results = new ArrayList<>();
 
@@ -347,18 +426,18 @@ public class StatisticsService {
             while (rs.next()) {
                 Map<String, Object> route = new HashMap<>();
                 route.put("rank", rank++);
-                route.put("source", Map.of(
-                    "ident", rs.getString("source_ident"),
-                    "iataCode", rs.getString("source_iata"),
-                    "name", rs.getString("source_name"),
-                    "country", rs.getString("source_country")
-                ));
-                route.put("destination", Map.of(
-                    "ident", rs.getString("dest_ident"),
-                    "iataCode", rs.getString("dest_iata"),
-                    "name", rs.getString("dest_name"),
-                    "country", rs.getString("dest_country")
-                ));
+                Map<String, Object> source = new HashMap<>();
+                source.put("ident", rs.getString("source_ident"));
+                source.put("iataCode", rs.getString("source_iata"));
+                source.put("name", rs.getString("source_name"));
+                source.put("country", rs.getString("source_country"));
+                route.put("source", source);
+                Map<String, Object> destination = new HashMap<>();
+                destination.put("ident", rs.getString("dest_ident"));
+                destination.put("iataCode", rs.getString("dest_iata"));
+                destination.put("name", rs.getString("dest_name"));
+                destination.put("country", rs.getString("dest_country"));
+                route.put("destination", destination);
                 route.put("airlineCount", rs.getInt("airline_count"));
                 route.put("routeCount", rs.getInt("route_count"));
                 route.put("directCount", rs.getInt("direct_count"));
@@ -382,23 +461,24 @@ public class StatisticsService {
         Map<String, Object> stats = new HashMap<>();
 
         String sql = """
-            WITH airport_connectivity AS (
-                SELECT 
-                    a.id,
-                    COUNT(DISTINCT r.id) as route_count
-                FROM airports a
-                LEFT JOIN routes r ON r.source_airport_id = a.id OR r.destination_airport_id = a.id
-                GROUP BY a.id
+            WITH route_counts AS (
+                SELECT airport_id, COUNT(*) AS route_count
+                FROM (
+                    SELECT source_airport_id AS airport_id FROM routes
+                    UNION ALL
+                    SELECT destination_airport_id FROM routes
+                ) endpoints
+                GROUP BY airport_id
             )
-            SELECT 
-                COUNT(*) as total_airports,
-                COUNT(CASE WHEN route_count = 0 THEN 1 END) as isolated_airports,
-                COUNT(CASE WHEN route_count BETWEEN 1 AND 10 THEN 1 END) as low_connectivity,
-                COUNT(CASE WHEN route_count BETWEEN 11 AND 50 THEN 1 END) as medium_connectivity,
-                COUNT(CASE WHEN route_count > 50 THEN 1 END) as high_connectivity,
-                AVG(route_count) as avg_routes_per_airport,
-                MAX(route_count) as max_routes
-            FROM airport_connectivity
+            SELECT COUNT(*) AS total_airports,
+                   COUNT(*) FILTER (WHERE COALESCE(r.route_count, 0) = 0) AS isolated_airports,
+                   COUNT(*) FILTER (WHERE r.route_count BETWEEN 1 AND 10) AS low_connectivity,
+                   COUNT(*) FILTER (WHERE r.route_count BETWEEN 11 AND 50) AS medium_connectivity,
+                   COUNT(*) FILTER (WHERE r.route_count > 50) AS high_connectivity,
+                   AVG(COALESCE(r.route_count, 0)) AS avg_routes_per_airport,
+                   MAX(COALESCE(r.route_count, 0)) AS max_routes
+            FROM airports a
+            LEFT JOIN route_counts r ON r.airport_id = a.id
             """;
 
         try (Connection conn = DatabaseConfig.getConnection();

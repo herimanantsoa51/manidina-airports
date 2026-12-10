@@ -3,7 +3,7 @@
 /* Map Container */
 .map-container {
   position: relative;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
   overflow: hidden;
   background: var(--neutral-100);
@@ -50,7 +50,7 @@
   pointer-events: none;
 }
 
-.search-input {
+.search-input-wrapper .search-input {
   width: 100%;
   padding: var(--spacing-md) var(--spacing-xl) var(--spacing-md) 42px;
   border: none;
@@ -597,4 +597,40 @@
 
 .filter-content::-webkit-scrollbar-thumb:hover {
   background: var(--aviation-sky);
+}
+
+/* Zoom control: visible at the top left of the map, clear of the mini sidebar */
+.leaflet-top.leaflet-left {
+  top: 16px;
+  left: 16px;
+}
+
+.leaflet-control-zoom {
+  border: 1px solid var(--neutral-200) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.leaflet-control-zoom a {
+  width: 38px !important;
+  height: 38px !important;
+  line-height: 38px !important;
+  color: var(--aviation-navy) !important;
+  font-size: 20px !important;
+  font-weight: 700;
+}
+
+
+.search-input-wrapper {
+  border-radius: 999px;
+  border-color: #eadbc8;
+}
+
+.search-input-wrapper .search-input {
+  border-radius: 999px;
+}
+
+.filter-toggle-btn {
+  border-radius: 999px !important;
 }

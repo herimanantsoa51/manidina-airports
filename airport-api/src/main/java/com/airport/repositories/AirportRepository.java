@@ -210,56 +210,50 @@ public class AirportRepository {
             }
         }
         public List<Airport> searchAirports(String query, int limit) {
+            limit = Math.max(1, Math.min(limit, 50));
             List<Airport> airports = new ArrayList<>();
-            String sql = 
-                "SELECT id, ident, iata_code, icao_code, type, name, municipality, " +
+            String columns =
+                "id, ident, iata_code, icao_code, type, name, municipality, " +
                 "latitude_deg, longitude_deg, elevation_ft, continent, iso_country, " +
-                "iso_region, scheduled_service, tz_database, home_link, wikipedia_link, keywords " +
-                "FROM airports " +
-                "WHERE LOWER(name) LIKE LOWER(?) " +
-                "   OR LOWER(municipality) LIKE LOWER(?) " +
-                "   OR UPPER(iata_code) = UPPER(?) " +
-                "   OR UPPER(icao_code) = UPPER(?) " +
-                "   OR UPPER(ident) = UPPER(?) " +
-                "   OR LOWER(keywords) LIKE LOWER(?) " +
-                "ORDER BY " +
-                "  CASE " +
-                "    WHEN UPPER(iata_code) = UPPER(?) THEN 1 " +
-                "    WHEN UPPER(icao_code) = UPPER(?) THEN 2 " +
-                "    WHEN LOWER(name) LIKE LOWER(?) THEN 3 " +
-                "    ELSE 4 " +
-                "  END, name " +
-                "LIMIT ?";
-    
+                "iso_region, scheduled_service, tz_database, home_link, wikipedia_link, keywords";
+            String sql =
+                "WITH matches AS (" +
+                "  SELECT " + columns + ", 1 AS priority FROM airports WHERE UPPER(iata_code) = UPPER(?)" +
+                "  UNION ALL" +
+                "  SELECT " + columns + ", 2 AS priority FROM airports WHERE UPPER(icao_code) = UPPER(?) OR UPPER(ident) = UPPER(?)" +
+                "  UNION ALL" +
+                "  SELECT " + columns + ", 3 AS priority FROM airports WHERE LOWER(name) LIKE LOWER(?)" +
+                "  UNION ALL" +
+                "  SELECT " + columns + ", 4 AS priority FROM airports WHERE LOWER(municipality) LIKE LOWER(?) OR LOWER(keywords) LIKE LOWER(?)" +
+                "), ranked AS (" +
+                "  SELECT *, ROW_NUMBER() OVER (PARTITION BY id ORDER BY priority) AS rn FROM matches" +
+                ") SELECT * FROM ranked WHERE rn = 1 ORDER BY priority, name LIMIT ?";
+
             try (Connection conn = DatabaseConfig.getConnection();
                  PreparedStatement stmt = conn.prepareStatement(sql)) {
-    
+
                 String likeQuery = "%" + query + "%";
-                stmt.setString(1, likeQuery);  // name
-                stmt.setString(2, likeQuery);  // municipality
-                stmt.setString(3, query);      // iata exact
-                stmt.setString(4, query);      // icao exact
-                stmt.setString(5, query);      // ident exact
-                stmt.setString(6, likeQuery);  // keywords
-                stmt.setString(7, query);      // order by iata
-                stmt.setString(8, query);      // order by icao
-                stmt.setString(9, likeQuery);  // order by name
-                stmt.setInt(10, limit);
-    
+                stmt.setString(1, query);
+                stmt.setString(2, query);
+                stmt.setString(3, query);
+                stmt.setString(4, likeQuery);
+                stmt.setString(5, likeQuery);
+                stmt.setString(6, likeQuery);
+                stmt.setInt(7, limit);
+
                 ResultSet rs = stmt.executeQuery();
                 while (rs.next()) {
                     airports.add(mapAirport(rs));
                 }
-    
+
             } catch (SQLException e) {
                 log.error("Error searching airports", e);
                 throw new RuntimeException(e);
             }
-    
-            return (airports);
+
+            return airports;
         }
 
-        
         
         public Airport findByIdent(String ident) {
             String sql = 
@@ -348,6 +342,7 @@ public class AirportRepository {
             List<String> regions,  // NOUVEAU
             int limit
     ) {
+        limit = Math.max(1, Math.min(limit, 3000));
         List<Map<String, Object>> airports = new ArrayList<>();
 
         // Calculer la taille de la vue
